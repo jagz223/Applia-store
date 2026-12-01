@@ -21,6 +21,7 @@ import { StoreCheckoutSuccessDialog } from "@/components/store/StoreCheckoutSucc
 import { CheckoutAuthRequiredDialog } from "@/components/store/CheckoutAuthRequiredDialog";
 import {
   clearGuestStoreCart,
+  mergeGuestStoreCartToServer,
   readGuestStoreCart,
   writeGuestStoreCart,
   type GuestStoreCartLine,
@@ -307,6 +308,7 @@ export function StoreCartPanel({
 }) {
 
   const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
 
   const { data: cart, isLoading, refetch } = useStoreCart(
     storeId,
@@ -326,6 +328,21 @@ export function StoreCartPanel({
     if (!enabled || isAuthenticated) return;
     setGuestItems(readGuestStoreCart(storeId, cartKind).items);
   }, [enabled, isAuthenticated, storeId, cartKind, checkoutOpen, authGateOpen]);
+
+  // Al iniciar sesión por cualquier vía (correo, registro, social), subir el carrito de invitado.
+  useEffect(() => {
+    if (!enabled || !isAuthenticated || storeId <= 0) return;
+    if (readGuestStoreCart(storeId, cartKind).items.length === 0) return;
+    mergeGuestStoreCartToServer(storeId, cartKind)
+      .then(() => refetch())
+      .catch((error) => {
+        toast({
+          variant: "destructive",
+          title: "Carrito no sincronizado",
+          description: error instanceof Error ? error.message : "Error al unir el carrito",
+        });
+      });
+  }, [enabled, isAuthenticated, storeId, cartKind]);
 
   const displayItems = isAuthenticated ? (cart?.items ?? []) : guestItems;
   const guestSubtotal = guestItems.reduce((sum, row) => sum + row.price * row.quantity, 0);

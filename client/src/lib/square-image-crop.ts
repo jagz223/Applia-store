@@ -1,5 +1,8 @@
 import type { StoreImageTransform } from "@shared/store-image-asset";
-import { DEFAULT_STORE_IMAGE_TRANSFORM } from "@shared/store-image-asset";
+import {
+  DEFAULT_STORE_IMAGE_TRANSFORM,
+  normalizeStoreImageRotation,
+} from "@shared/store-image-asset";
 
 export const SQUARE_CROP_OUTPUT_SIZE = 1024;
 export const FRAME_CROP_MAX_EDGE = 1024;
@@ -13,13 +16,28 @@ export type FrameCropRect = {
   height: number;
 };
 
+const PROXIED_IMAGE_HOSTS = new Set(["firebasestorage.googleapis.com", "storage.googleapis.com"]);
+
+/** Firebase Storage no envía CORS: el canvas solo puede leer la foto si pasa por el proxy del mismo origen. */
+export function canvasSafeImageSrc(src: string): string {
+  try {
+    const url = new URL(src, window.location.href);
+    if (url.protocol === "https:" && PROXIED_IMAGE_HOSTS.has(url.hostname)) {
+      return `/api/image-proxy?url=${encodeURIComponent(url.toString())}`;
+    }
+  } catch {
+    /* blob:, data: u otra URL: se usa tal cual */
+  }
+  return src;
+}
+
 export async function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("No se pudo cargar la imagen."));
-    img.src = src;
+    img.src = canvasSafeImageSrc(src);
   });
 }
 
@@ -167,12 +185,16 @@ export async function cropFrameImageToFile(
   imageSrc: string,
   crop: FrameCropRect,
   fileName: string,
-  options?: { maxEdge?: number; mimeType?: string },
+  options?: { maxEdge?: number; mimeType?: string; rotation?: number; flipX?: boolean },
 ): Promise<File> {
   const maxEdge = options?.maxEdge ?? FRAME_CROP_MAX_EDGE;
   const img = await loadImageElement(imageSrc);
-  const srcW = img.naturalWidth || img.width;
-  const srcH = img.naturalHeight || img.height;
+  const rotation = normalizeStoreImageRotation(options?.rotation);
+  const flipX = options?.flipX === true;
+  const source: HTMLImageElement | HTMLCanvasElement =
+    rotation !== 0 || flipX ? orientImage(img, rotation, flipX) : img;
+  const srcW = source instanceof HTMLImageElement ? source.naturalWidth || source.width : source.width;
+  const srcH = source instanceof HTMLImageElement ? source.naturalHeight || source.height : source.height;
   const needsAlpha =
     canvasImageHasTransparency(img) || cropRectExtendsOutsideImage(srcW, srcH, crop);
   let format = resolveSquareCropOutputFormat(fileName, options?.mimeType);
@@ -196,7 +218,7 @@ export async function cropFrameImageToFile(
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(
-    img,
+    source,
     0,
     0,
     srcW,
@@ -206,13 +228,21 @@ export async function cropFrameImageToFile(
     srcW * destScaleX,
     srcH * destScaleY,
   );
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error("No se pudo exportar la imagen."))),
-      format.mime,
-      format.quality,
-    );
-  });
+  const exportBlob = (mime: string, quality?: number) =>
+    new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("No se pudo exportar la imagen."))),
+        mime,
+        quality,
+      );
+    });
+  // WebP (con transparencia) pesa mucho menos que PNG/JPG; si el navegador no lo exporta, se usa el formato original.
+  let blob = await exportBlob("image/webp", 0.85);
+  if (blob.type === "image/webp") {
+    format = { mime: "image/webp", quality: 0.85, ext: "webp" };
+  } else {
+    blob = await exportBlob(format.mime, format.quality);
+  }
   if (blob.size > SQUARE_CROP_OUTPUT_MAX_BYTES) {
     throw new Error("La imagen recortada es demasiado pesada. Prueba otra foto o reduce la calidad.");
   }
@@ -247,5 +277,29 @@ export function normalizeCropTransform(
     zoom: Number.isFinite(zoom) ? zoom : DEFAULT_STORE_IMAGE_TRANSFORM.zoom,
     offsetX: Number.isFinite(offsetX) ? offsetX : DEFAULT_STORE_IMAGE_TRANSFORM.offsetX,
     offsetY: Number.isFinite(offsetY) ? offsetY : DEFAULT_STORE_IMAGE_TRANSFORM.offsetY,
+    rotation: normalizeStoreImageRotation(transform.rotation),
+    flipX: transform.flipX === true,
   };
+}
+
+/** Tamaño de la foto ya girada (a 90°/270° se intercambian ancho y alto). */
+export function orientedImageSize(w: number, h: number, rotation: number): { w: number; h: number } {
+  return rotation % 180 === 0 ? { w, h } : { w: h, h: w };
+}
+
+/** Dibuja la foto girada/espejada en un canvas; el giro se aplica después del espejo (igual que el CSS del diálogo). */
+function orientImage(img: HTMLImageElement, rotation: number, flipX: boolean): HTMLCanvasElement {
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const { w, h } = orientedImageSize(srcW, srcH, rotation);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas no disponible");
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.scale(flipX ? -1 : 1, 1);
+  ctx.drawImage(img, -srcW / 2, -srcH / 2);
+  return canvas;
 }

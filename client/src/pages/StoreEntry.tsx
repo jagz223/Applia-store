@@ -8,12 +8,14 @@ import {
   fetchPrimaryStore,
   getPrimaryStoreVitrinaHref,
 } from "@/hooks/use-primary-store";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 /**
  * Entrada a la tienda: redirige a la vitrina de la tienda nº 1 (menor id).
  * Admin/dueño ven la misma vitrina con panel de configuración (en StorePage).
  */
 export default function StoreEntry() {
+  useDocumentTitle("Tienda");
   const [, setLocation] = useLocation();
   const { user, isAuthenticated } = useAuth();
   const isAdmin = isAuthenticated && hasAdminRole(user);

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Eye, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Eye, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   useDeleteStoreProduct,
   useStoreProductsPage,
@@ -18,14 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -82,15 +85,89 @@ function productPriceWithIva(product: StoreProductSummary): number {
     : priceWithIva(product.price);
 }
 
-function ProductThumbnail({ imageUrls }: { imageUrls: string[] }) {
+/** Select con búsqueda por escritura (Popover + Command), para listas largas de filtros. */
+function FilterCombobox({
+  value,
+  onChange,
+  allLabel,
+  options,
+  ariaLabel,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  allLabel: string;
+  options: { value: string; label: string }[];
+  ariaLabel: string;
+  placeholder: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find((o) => o.value === value)?.label ?? allLabel;
+  const pick = (next: string) => {
+    onChange(next);
+    setOpen(false);
+  };
   return (
-    <StoreProductDualImage
-      primaryUrl={imageUrls[0]}
-      secondaryUrl={imageUrls[1]}
-      frameClassName="h-12 w-12 shrink-0 rounded-md border border-border"
-      secondaryClassName="h-4 w-4 bottom-0.5 right-0.5 border"
-      placeholderClassName="bg-muted/40 text-muted-foreground border-dashed"
-    />
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-label={ariaLabel}
+          className={cn(
+            storeAdminFieldClass,
+            "flex items-center justify-between gap-2 border text-left text-sm focus-visible:outline-none",
+          )}
+        >
+          <span className="truncate">{selectedLabel}</span>
+          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-[14rem] p-0">
+        <Command>
+          <CommandInput placeholder={placeholder} />
+          <CommandList className="max-h-64">
+            <CommandEmpty>Sin coincidencias.</CommandEmpty>
+            <CommandGroup>
+              <CommandItem value={`__all__ ${allLabel}`} onSelect={() => pick("all")}>
+                <Check className={cn("mr-2 h-4 w-4", value === "all" ? "opacity-100" : "opacity-0")} />
+                {allLabel}
+              </CommandItem>
+              {options.map((o) => (
+                <CommandItem key={o.value} value={`${o.label} #${o.value}`} onSelect={() => pick(o.value)}>
+                  <Check className={cn("mr-2 h-4 w-4", value === o.value ? "opacity-100" : "opacity-0")} />
+                  {o.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ProductThumbnail({ imageUrls }: { imageUrls: string[] }) {
+  const primary = imageUrls[0]?.trim();
+  const hasMore = Boolean(primary) && imageUrls.slice(1).some((u) => u?.trim() && u.trim() !== primary);
+  return (
+    <div className="relative h-12 w-12 shrink-0">
+      <StoreProductDualImage
+        primaryUrl={primary}
+        frameClassName={cn("h-12 w-12 rounded-md border border-border", primary && "bg-white")}
+        placeholderClassName="bg-muted/40 text-muted-foreground border-dashed"
+      />
+      {hasMore ? (
+        <span
+          className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow"
+          title="Tiene más de una imagen"
+          aria-label="Tiene más de una imagen"
+        >
+          <Plus className="h-3 w-3" strokeWidth={3} aria-hidden />
+        </span>
+      ) : null}
+    </div>
   );
 }
 
@@ -298,6 +375,7 @@ export function StoreAdminProductsPanel({
   const [categoryId, setCategoryId] = useState<string>("all");
   const [subcategoryId, setSubcategoryId] = useState<string>("all");
   const [importFilter, setImportFilter] = useState<"all" | "import" | "retail">("all");
+  const [imageFilter, setImageFilter] = useState<"all" | "with" | "without">("all");
   const [priceMinInput, setPriceMinInput] = useState("");
   const [priceMaxInput, setPriceMaxInput] = useState("");
   const [priceIvaMinInput, setPriceIvaMinInput] = useState("");
@@ -361,6 +439,8 @@ export function StoreAdminProductsPanel({
 
   const importFilterValue =
     importFilter === "import" ? true : importFilter === "retail" ? false : null;
+  const imageFilterValue =
+    imageFilter === "with" ? true : imageFilter === "without" ? false : null;
 
   const hasActiveFilters = Boolean(
     debouncedSearch ||
@@ -368,6 +448,7 @@ export function StoreAdminProductsPanel({
       selectedCategoryId ||
       selectedSubcategoryId ||
       importFilterValue != null ||
+      imageFilterValue != null ||
       debouncedPriceMin != null ||
       debouncedPriceMax != null ||
       debouncedPriceIvaMin != null ||
@@ -389,6 +470,7 @@ export function StoreAdminProductsPanel({
       priceIvaMin: debouncedPriceIvaMin,
       priceIvaMax: debouncedPriceIvaMax,
       isToImport: importFilterValue,
+      hasImage: imageFilterValue,
     },
   );
   const products = data?.items ?? [];
@@ -511,31 +593,6 @@ export function StoreAdminProductsPanel({
                 </div>
               </div>
               <div className="min-w-0 space-y-1.5">
-                <Label
-                  htmlFor="product-import-filter"
-                  className="text-xs text-muted-foreground"
-                  title="Productos que la tienda trae de otro país o tienda bajo pedido"
-                >
-                  Es para importar
-                </Label>
-                <Select
-                  value={importFilter}
-                  onValueChange={(v) => {
-                    setImportFilter(v as "all" | "import" | "retail");
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger id="product-import-filter" className={storeAdminFieldClass}>
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    <SelectItem value="import">Solo para importar</SelectItem>
-                    <SelectItem value="retail">Solo tienda normal</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="product-codigo-filter" className="text-xs text-muted-foreground">
                   Código
                 </Label>
@@ -555,48 +612,32 @@ export function StoreAdminProductsPanel({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Categoría</Label>
-                <Select
+                <FilterCombobox
                   value={categoryId}
-                  onValueChange={(v) => {
+                  onChange={(v) => {
                     setCategoryId(v);
                     setSubcategoryId("all");
                     setPage(1);
                   }}
-                >
-                  <SelectTrigger className={storeAdminFieldClass} aria-label="Filtrar por categoría">
-                    <SelectValue placeholder="Todas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todas</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={String(c.id)}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  allLabel="Todas"
+                  options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
+                  ariaLabel="Filtrar por categoría"
+                  placeholder="Buscar categoría…"
+                />
               </div>
               <div className="min-w-0 space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Subcategoría</Label>
-                <Select
+                <FilterCombobox
                   value={subcategoryId}
-                  onValueChange={(v) => {
+                  onChange={(v) => {
                     setSubcategoryId(v);
                     setPage(1);
                   }}
-                >
-                  <SelectTrigger className={storeAdminFieldClass} aria-label="Filtrar por subcategoría">
-                    <SelectValue placeholder="Todas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todas</SelectItem>
-                    {filteredSubcategories.map((s) => (
-                      <SelectItem key={s.id} value={String(s.id)}>
-                        {s.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  allLabel="Todas"
+                  options={filteredSubcategories.map((s) => ({ value: String(s.id), label: s.name }))}
+                  ariaLabel="Filtrar por subcategoría"
+                  placeholder="Buscar subcategoría…"
+                />
               </div>
             </div>
 
@@ -642,6 +683,68 @@ export function StoreAdminProductsPanel({
                     aria-label="Precio con IVA máximo"
                   />
                 </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1.5">
+                <Label
+                  className="text-xs text-muted-foreground"
+                  title="Productos que la tienda trae de otro país o tienda bajo pedido"
+                >
+                  Es para importar
+                </Label>
+                <RadioGroup
+                  value={importFilter}
+                  onValueChange={(v) => {
+                    setImportFilter(v as "all" | "import" | "retail");
+                    setPage(1);
+                  }}
+                  className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2"
+                  aria-label="Filtrar por es para importar"
+                >
+                  {(
+                    [
+                      ["all", "Todos"],
+                      ["import", "Solo para importar"],
+                      ["retail", "Solo tienda normal"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <div key={value} className="flex items-center gap-2">
+                      <RadioGroupItem value={value} id={`product-import-filter-${value}`} />
+                      <Label htmlFor={`product-import-filter-${value}`} className="text-sm font-normal">
+                        {label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Imagen</Label>
+                <RadioGroup
+                  value={imageFilter}
+                  onValueChange={(v) => {
+                    setImageFilter(v as "all" | "with" | "without");
+                    setPage(1);
+                  }}
+                  className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2"
+                  aria-label="Filtrar por imagen"
+                >
+                  {(
+                    [
+                      ["all", "Ambas"],
+                      ["with", "Con imagen"],
+                      ["without", "Sin imagen"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <div key={value} className="flex items-center gap-2">
+                      <RadioGroupItem value={value} id={`product-image-filter-${value}`} />
+                      <Label htmlFor={`product-image-filter-${value}`} className="text-sm font-normal">
+                        {label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
               </div>
             </div>
           </div>

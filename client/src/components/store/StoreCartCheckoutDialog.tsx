@@ -71,6 +71,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 import { useAuth } from "@/hooks/use-auth";
+import { hasAdminRole } from "@/lib/auth-utils";
 
 import {
 
@@ -91,7 +92,6 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { Input } from "@/components/ui/input";
-import { NumberField } from "@/components/ui/number-field";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Label } from "@/components/ui/label";
@@ -103,6 +103,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import { cn } from "@/lib/utils";
+import { Link } from "wouter";
 
 
 
@@ -110,6 +111,19 @@ function formatPrice(value: number) {
 
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" }).format(value);
 
+}
+
+/** Monto estilo cajero: los dígitos entran por la derecha (8 → 0,08; 87 → 0,87; 8700 → 87,00). */
+function amountFromCentsInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
+  return digits ? (Number(digits) / 100).toFixed(2) : "";
+}
+
+function formatAmountInput(value: string): string {
+  const n = Number.parseFloat(value);
+  return Number.isFinite(n)
+    ? n.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "";
 }
 
 function CheckoutBsEquivalent({ amountBs }: { amountBs: number | null }) {
@@ -271,6 +285,8 @@ export function StoreCartCheckoutDialog({
   const { toast } = useToast();
 
   const { user } = useAuth();
+  // Admin de plataforma: puede recorrer el checkout pero no pagar (simulación).
+  const simulateOnly = hasAdminRole(user);
 
   const isImportCatalog = cart.cartKind === "import";
   const submitMutation = useSubmitStoreCheckout(storeId, cart.cartKind ?? "retail");
@@ -563,7 +579,7 @@ export function StoreCartCheckoutDialog({
 
     e.preventDefault();
 
-    if (submittingRef.current || submitMutation.isPending) return;
+    if (simulateOnly || submittingRef.current || submitMutation.isPending) return;
 
 
 
@@ -1094,16 +1110,17 @@ export function StoreCartCheckoutDialog({
 
               <div className="space-y-2">
                 <Label htmlFor="checkout-amount-paid">Monto pagado</Label>
-                <NumberField
+                <Input
                   id="checkout-amount-paid"
-                  min={0.01}
-                  step={0.01}
-                  value={amountPaid}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={formatAmountInput(amountPaid)}
                   disabled={saving}
-                  placeholder={storePaymentDue.toFixed(2)}
-                  onChange={(next) => {
+                  placeholder="0,00"
+                  className="h-11 rounded-2xl"
+                  onChange={(e) => {
                     clearFormFeedback();
-                    setAmountPaid(next);
+                    setAmountPaid(amountFromCentsInput(e.target.value));
                   }}
                 />
                 <p className="text-[11px] text-muted-foreground">
@@ -1158,11 +1175,13 @@ export function StoreCartCheckoutDialog({
                   <span className="font-semibold">Total a la tienda</span>
                   <div className="text-right">
                     <span className="text-lg font-bold text-secondary dark:text-primary">
-                      {formatPrice(storePaymentDue)}
+                      {storePaymentDueBs != null
+                        ? formatAmountBs(storePaymentDueBs)
+                        : formatPrice(storePaymentDue)}
                     </span>
-                    {showBsConversion && storePaymentDueBs != null ? (
+                    {storePaymentDueBs != null ? (
                       <p className="text-xs font-medium text-muted-foreground">
-                        {formatAmountBs(storePaymentDueBs)}
+                        {formatPrice(storePaymentDue)}
                       </p>
                     ) : null}
                   </div>
@@ -1196,6 +1215,17 @@ export function StoreCartCheckoutDialog({
               <AlertDescription>{formFeedback.description}</AlertDescription>
             </Alert>
           ) : null}
+          <p className="text-xs text-muted-foreground">
+            Al confirmar aceptas los{" "}
+            <Link href="/terminos" target="_blank" rel="noopener" className="underline underline-offset-2">
+              Términos y condiciones
+            </Link>{" "}
+            y la{" "}
+            <Link href="/privacidad" target="_blank" rel="noopener" className="underline underline-offset-2">
+              Política de privacidad
+            </Link>
+            .
+          </p>
           </div>
 
           <DialogFooter
@@ -1207,10 +1237,14 @@ export function StoreCartCheckoutDialog({
             <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:min-w-[12rem]">
               <span className="text-sm text-muted-foreground">Total</span>
               <div className="text-right">
-                <span className="text-lg font-bold tracking-tight">{formatPrice(storePaymentDue)}</span>
-                {showBsConversion && storePaymentDueBs != null ? (
+                <span className="text-lg font-bold tracking-tight">
+                  {storePaymentDueBs != null
+                    ? formatAmountBs(storePaymentDueBs)
+                    : formatPrice(storePaymentDue)}
+                </span>
+                {storePaymentDueBs != null ? (
                   <p className="text-xs font-medium text-muted-foreground">
-                    {formatAmountBs(storePaymentDueBs)}
+                    {formatPrice(storePaymentDue)}
                   </p>
                 ) : null}
               </div>
@@ -1229,13 +1263,16 @@ export function StoreCartCheckoutDialog({
                 type="submit"
                 disabled={
                   saving ||
+                  simulateOnly ||
                   (!isImportCatalog &&
                     (cart.paymentMethods.length === 0 || !effectivePaymentMethodId))
                 }
                 className="h-11 rounded-full font-semibold sm:min-w-[10rem]"
               >
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {isImportCatalog
+                {simulateOnly
+                  ? "Simulación (admin)"
+                  : isImportCatalog
                   ? "Continuar importación"
                   : isGatewaySelected
                     ? `Pagar con ${STORE_PAYMENT_GATEWAY_LABELS[selectedGatewayKind]}`

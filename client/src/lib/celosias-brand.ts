@@ -7,6 +7,21 @@ export const CELOSIAS_BRAND_NAME = "Celosías Larenses";
 /** Razón social para UI de cuenta / auth. */
 export const CELOSIAS_LEGAL_NAME = "Celosías Larenses C.A.";
 
+/**
+ * Datos de contacto públicos (pie de página y páginas legales).
+ * shortcut: faltan los datos reales; los campos vacíos no se muestran. Completar antes de publicar.
+ */
+export const CELOSIAS_CONTACT = {
+  rif: "",
+  address: "",
+  city: "Barquisimeto, Lara, Venezuela",
+  phone: "",
+  email: "",
+};
+
+/** Fecha de la última actualización de las páginas legales. */
+export const CELOSIAS_LEGAL_UPDATED_AT = "26 de noviembre de 2026";
+
 export const CELOSIAS_TAGLINE = "Su centro de compras de cerámicas, porcelanatos y sanitarios";
 
 /** Hero atmosférico de la landing (acabados / exterior). */

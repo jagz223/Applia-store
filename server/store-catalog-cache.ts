@@ -107,7 +107,15 @@ export function setCachedStoreCatalogBundle(storeId: number, bundle: StoreCatalo
   storeProductsCache.set(storeId, { at, products: bundle.products });
 }
 
+/** Sube con cada invalidación: una carga que empezó antes no debe guardarse en caché. */
+const catalogGeneration = new Map<number, number>();
+
+export function storeCatalogGeneration(storeId: number): number {
+  return catalogGeneration.get(storeId) ?? 0;
+}
+
 export function invalidateStoreProductsCache(storeId: number): void {
+  catalogGeneration.set(storeId, storeCatalogGeneration(storeId) + 1);
   storeProductsCache.delete(storeId);
   storeCatalogBundleCache.delete(storeId);
   invalidateStoreBySlugCache(storeId);

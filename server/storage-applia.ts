@@ -79,6 +79,8 @@ import {
   type StorePromotion,
   type InsertStorePromotion,
   type UpdateStorePromotion,
+  withoutIngredientMaterial,
+  normalizeStoreProductCodigoKey,
 } from "@shared/store-schema";
 import { invalidateStoreCatalogCache } from "./store-catalog-cache";
 import type {
@@ -3615,6 +3617,9 @@ export class InMemoryStorage implements IStorage {
   async deleteIngredientMaterial(id: number): Promise<void> {
     const idx = this.ingredientsMaterials.findIndex((item) => item.id === id);
     if (idx < 0) throw new Error("INGREDIENT_MATERIAL_NOT_FOUND");
+    for (const product of this.storeProducts.filter((p) => p.ingredientMaterialIds.includes(id))) {
+      await this.updateStoreProduct(product.storeId, product.id, withoutIngredientMaterial(product, id));
+    }
     this.ingredientsMaterials.splice(idx, 1);
   }
 
@@ -3655,10 +3660,10 @@ export class InMemoryStorage implements IStorage {
   }
 
   async getStoreProductByCodigo(storeId: number, codigo: string): Promise<StoreProduct | undefined> {
-    const key = codigo.trim();
+    const key = normalizeStoreProductCodigoKey(codigo);
     if (!key) return undefined;
     return this.storeProducts.find(
-      (p) => p.storeId === storeId && (p.codigo ?? "").trim() === key,
+      (p) => p.storeId === storeId && normalizeStoreProductCodigoKey(p.codigo) === key,
     );
   }
 

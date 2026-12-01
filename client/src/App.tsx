@@ -30,12 +30,16 @@ import StoreProductImport from "@/pages/StoreProductImport";
 import StoreSubscriptionPayment from "@/pages/StoreSubscriptionPayment";
 import MyStoreOrders from "@/pages/MyStoreOrders";
 import StoreEntry from "@/pages/StoreEntry";
+import { PrivacyPage, TermsPage } from "@/pages/Legal";
+import { CookieNotice } from "@/components/CookieNotice";
 
 function MainRouter() {
   return (
     <Switch>
       <Route path="/" component={HomePage} />
       <Route path="/acerca-de" component={AboutPage} />
+      <Route path="/privacidad" component={PrivacyPage} />
+      <Route path="/terminos" component={TermsPage} />
       <Route path="/login" component={Login} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
@@ -87,6 +91,7 @@ function App() {
               <MainRouter />
             </main>
           </div>
+          <CookieNotice />
           <Toaster />
         </SocketProvider>
       </TooltipProvider>

@@ -16,6 +16,7 @@ import { isGuest } from "@/lib/auth-utils";
 import { AlreadyAuthenticatedView } from "@/components/AlreadyAuthenticatedView";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { cn } from "@/lib/utils";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const registerSchema = z
   .object({
@@ -45,6 +46,7 @@ const fieldClass =
   "h-11 rounded-2xl border-border/80 bg-muted/40 px-4 shadow-none focus-visible:ring-secondary dark:focus-visible:ring-primary";
 
 export default function Register() {
+  useDocumentTitle("Crear cuenta");
   useNoIndex();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -180,7 +182,7 @@ export default function Register() {
                     <FormItem>
                       <FormLabel className="text-foreground">Nombre</FormLabel>
                       <FormControl>
-                        <Input placeholder="Andrés" className={fieldClass} {...field} />
+                        <Input placeholder="Nombre" className={fieldClass} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -193,7 +195,7 @@ export default function Register() {
                     <FormItem>
                       <FormLabel className="text-foreground">Apellido</FormLabel>
                       <FormControl>
-                        <Input placeholder="Rivas" className={fieldClass} {...field} />
+                        <Input placeholder="Apellido" className={fieldClass} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -210,7 +212,7 @@ export default function Register() {
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="andres.rivas@email.com"
+                        placeholder="Correo electrónico"
                         className={fieldClass}
                         autoComplete="email"
                         {...field}
@@ -230,7 +232,7 @@ export default function Register() {
                     <FormControl>
                       <Input
                         type="tel"
-                        placeholder="+58 412 123 4567"
+                        placeholder="Teléfono"
                         className={fieldClass}
                         autoComplete="tel"
                         {...field}
@@ -251,7 +253,7 @@ export default function Register() {
                       <div className="relative">
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
+                          placeholder="Contraseña"
                           className={cn(fieldClass, "pr-11")}
                           autoComplete="new-password"
                           {...field}
@@ -286,7 +288,7 @@ export default function Register() {
                     <FormControl>
                       <Input
                         type="password"
-                        placeholder="••••••••"
+                        placeholder="Confirmar contraseña"
                         className={fieldClass}
                         autoComplete="new-password"
                         {...field}
@@ -315,6 +317,17 @@ export default function Register() {
                   </>
                 )}
               </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                Al registrarte aceptas los{" "}
+                <Link href="/terminos" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  Términos y condiciones
+                </Link>{" "}
+                y la{" "}
+                <Link href="/privacidad" target="_blank" rel="noopener" className="underline underline-offset-2">
+                  Política de privacidad
+                </Link>
+                .
+              </p>
 
               <div className="relative py-2">
                 <div className="absolute inset-0 flex items-center">

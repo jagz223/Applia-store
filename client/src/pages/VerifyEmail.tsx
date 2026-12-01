@@ -4,8 +4,10 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNoIndex } from "@/hooks/use-no-index";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 export default function VerifyEmail() {
+  useDocumentTitle("Verificar correo");
   useNoIndex();
   const search = useSearch();
   const token = useMemo(() => new URLSearchParams(search).get("token")?.trim() ?? "", [search]);

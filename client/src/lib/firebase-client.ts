@@ -2,6 +2,12 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
 import { getStorage, ref, uploadBytesResumable, getDownloadURL, type FirebaseStorage } from "firebase/storage";
 
+/** crypto.randomUUID solo existe en contextos seguros (HTTPS/localhost); por IP en LAN no. */
+function randomFileId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 type FirebaseClientConfig = {
   apiKey: string;
   authDomain: string;
@@ -92,7 +98,7 @@ export async function uploadProfileImage(file: File): Promise<string> {
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext) ? ext : "jpg";
-  const path = `avatars/${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `avatars/${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -123,7 +129,7 @@ export async function uploadCategoryIconImage(file: File): Promise<string> {
   const storage = getFirebaseStorage();
   if (!storage) throw new Error("Firebase Storage no est? configurado. Revisa las variables VITE_FIREBASE_*.");
 
-  const path = `category-icons/${crypto.randomUUID()}_${Date.now()}.png`;
+  const path = `category-icons/${randomFileId()}_${Date.now()}.png`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -155,7 +161,7 @@ export async function uploadChatPaymentProof(userId: string, conversationId: num
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext) ? ext : "jpg";
-  const path = `chat_payment_proofs/${conversationId}/${userId}_${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `chat_payment_proofs/${conversationId}/${userId}_${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -190,7 +196,7 @@ export async function uploadVerificationIdImage(userId: string, file: File): Pro
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png"].includes(ext) ? ext : "jpg";
-  const path = `verification_ids/${userId}/${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `verification_ids/${userId}/${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -225,7 +231,7 @@ export async function uploadProfessionalCredential(userId: string, file: File): 
 
   const ext = file.name.split(".").pop()?.toLowerCase() || (file.type === "application/pdf" ? "pdf" : "jpg");
   const safeExt = ["pdf", "jpg", "jpeg", "png"].includes(ext) ? ext : "pdf";
-  const path = `professional_credentials/${userId}/${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `professional_credentials/${userId}/${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -256,7 +262,7 @@ async function uploadStoreScopedImage(
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext) ? ext : "jpg";
-  const path = `${folderPath}/${variant}_${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `${folderPath}/${variant}_${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {
@@ -329,7 +335,7 @@ export async function uploadStoreCheckoutProofImage(storeId: number, file: File)
 
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext) ? ext : "jpg";
-  const path = `store-orders/${storeId}/${crypto.randomUUID()}_${Date.now()}.${safeExt}`;
+  const path = `store-orders/${storeId}/${randomFileId()}_${Date.now()}.${safeExt}`;
   const storageRef = ref(storage, path);
 
   await new Promise<void>((resolve, reject) => {

@@ -204,8 +204,8 @@ export function StoreProductCustomizePanel({
           primaryUrl={detailPrimary}
           secondaryUrl={canSwapImages ? detailSecondary : null}
           alt={product.name}
-          frameClassName="aspect-[4/3] max-h-52 w-full shrink-0 rounded-2xl sm:max-h-60"
-          secondaryClassName="!bottom-2 !right-2 h-14 w-14 sm:h-16 sm:w-16 border-[3px]"
+          frameClassName="aspect-[4/3] max-h-52 w-full shrink-0 rounded-2xl bg-white sm:max-h-60"
+          secondaryClassName="!bottom-2 !right-2 h-14 w-14 sm:h-16 sm:w-16 border-[3px] bg-white"
           onClick={detailPrimary ? () => setLightboxOpen(true) : undefined}
           onSecondaryClick={
             canSwapImages

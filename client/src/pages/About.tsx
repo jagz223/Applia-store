@@ -12,8 +12,11 @@ import {
   CELOSIAS_VALUES,
   CELOSIAS_VISION,
 } from "@/lib/celosias-brand";
+import { useDocumentTitle } from "@/hooks/use-document-title";
+import { SiteFooterLinks } from "@/components/SiteFooterLinks";
 
 export default function AboutPage() {
+  useDocumentTitle("Acerca de nosotros");
   const { data: primaryStore } = usePrimaryStore();
   const tiendaHref = getPrimaryStoreVitrinaHref(primaryStore);
   const reduceMotion = useReducedMotion();
@@ -222,6 +225,7 @@ export default function AboutPage() {
         <p className="text-center text-[0.65rem] uppercase tracking-[0.2em] text-neutral-400 dark:text-muted-foreground">
           Barquisimeto, Lara · Venezuela · {CELOSIAS_BRAND_NAME}
         </p>
+        <SiteFooterLinks className="mt-3" />
         <p
           aria-hidden
           className="mt-4 select-none whitespace-nowrap text-center font-display text-[clamp(2.8rem,14vw,11rem)] font-bold uppercase leading-none tracking-[-0.04em] text-[hsl(220,70%,18%)] dark:text-foreground"

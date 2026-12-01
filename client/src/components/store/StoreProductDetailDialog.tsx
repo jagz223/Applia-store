@@ -52,7 +52,7 @@ export function StoreProductDetailDialog({
                     key={`${url}-${i}`}
                     src={url}
                     alt=""
-                    className="aspect-square w-full rounded-md border border-border object-cover"
+                    className="aspect-square w-full rounded-md border border-border bg-white object-cover"
                   />
                 ))}
               </dd>

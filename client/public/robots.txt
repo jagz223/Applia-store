@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-
-# Bloqueamos el rastreo de páginas de autenticación (no aportan SEO)
-Disallow: /login
-Disallow: /register
-
-# Indicamos la ruta de tu sitemap oficial
-Sitemap: https://applia.com/sitemap.xml

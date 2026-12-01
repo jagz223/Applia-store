@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { FlipHorizontal2, Loader2, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import type { StoreImageTransform } from "@shared/store-image-asset";
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   cropFrameImageToFile,
   loadImageElement,
   normalizeCropTransform,
+  orientedImageSize,
 } from "@/lib/square-image-crop";
 import {
   storeAdminDialogBodyClass,
@@ -45,6 +46,8 @@ type SquareImageCropDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   imageSrc: string | null;
+  /** Si `imageSrc` (foto original) no carga, se usa esta (foto ya editada guardada). */
+  fallbackImageSrc?: string | null;
   fileName?: string;
   fileMimeType?: string;
   aspectRatio?: number;
@@ -55,7 +58,8 @@ type SquareImageCropDialogProps = {
 export function SquareImageCropDialog({
   open,
   onOpenChange,
-  imageSrc,
+  imageSrc: requestedSrc,
+  fallbackImageSrc = null,
   fileName = "producto.png",
   fileMimeType,
   aspectRatio = 1,
@@ -70,8 +74,12 @@ export function SquareImageCropDialog({
   const [imgSize, setImgSize] = useState<{ w: number; h: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [rotation, setRotation] = useState(0);
+  const [flipX, setFlipX] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usingFallback, setUsingFallback] = useState(false);
+  const imageSrc = usingFallback && fallbackImageSrc ? fallbackImageSrc : requestedSrc;
 
   zoomRef.current = zoom;
 
@@ -88,17 +96,27 @@ export function SquareImageCropDialog({
   }, []);
 
   useEffect(() => {
+    setUsingFallback(false);
+  }, [open, requestedSrc]);
+
+  useEffect(() => {
     if (!open || !imageSrc) {
       setImgSize(null);
       setZoom(ZOOM_FIT);
       setOffset({ x: 0, y: 0 });
+      setRotation(0);
+      setFlipX(false);
       setError(null);
       return;
     }
-    const seed = normalizeCropTransform(initialTransform);
+    // El encuadre guardado es relativo a la original; sobre la foto ya editada se parte de cero.
+    const seed = normalizeCropTransform(usingFallback ? null : initialTransform);
     setZoom(clampZoom(seed.zoom));
     setOffset({ x: seed.offsetX, y: seed.offsetY });
+    setRotation(seed.rotation);
+    setFlipX(seed.flipX);
     setError(null);
+    setImgSize(null);
     let cancelled = false;
     void loadImageElement(imageSrc)
       .then((img) => {
@@ -107,12 +125,16 @@ export function SquareImageCropDialog({
       })
       .catch((e) => {
         if (cancelled) return;
+        if (!usingFallback && fallbackImageSrc && fallbackImageSrc !== requestedSrc) {
+          setUsingFallback(true);
+          return;
+        }
         setError(e instanceof Error ? e.message : "No se pudo cargar la imagen.");
       });
     return () => {
       cancelled = true;
     };
-  }, [open, imageSrc, initialTransform]);
+  }, [open, imageSrc, initialTransform, usingFallback, fallbackImageSrc, requestedSrc]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -126,13 +148,14 @@ export function SquareImageCropDialog({
     return () => el.removeEventListener("wheel", onWheel);
   }, [open, applyZoom]);
 
+  const oriented = imgSize ? orientedImageSize(imgSize.w, imgSize.h, rotation) : null;
   const baseScale =
-    imgSize != null
-      ? Math.max(viewport.width / imgSize.w, viewport.height / imgSize.h)
+    oriented != null
+      ? Math.max(viewport.width / oriented.w, viewport.height / oriented.h)
       : 1;
   const scale = baseScale * zoom;
-  const dispW = imgSize ? imgSize.w * scale : viewport.width;
-  const dispH = imgSize ? imgSize.h * scale : viewport.height;
+  const dispW = oriented ? oriented.w * scale : viewport.width;
+  const dispH = oriented ? oriented.h * scale : viewport.height;
   const imgLeft = (viewport.width - dispW) / 2 + offset.x;
   const imgTop = (viewport.height - dispH) / 2 + offset.y;
 
@@ -188,10 +211,13 @@ export function SquareImageCropDialog({
         zoom: clampZoom(zoom),
         offsetX: offset.x,
         offsetY: offset.y,
+        rotation,
+        flipX,
       };
+      const { w: orientedW, h: orientedH } = orientedImageSize(imgSize.w, imgSize.h, rotation);
       const crop = computeFrameCropFromViewport(
-        imgSize.w,
-        imgSize.h,
+        orientedW,
+        orientedH,
         viewport.width,
         viewport.height,
         transform.zoom,
@@ -200,6 +226,8 @@ export function SquareImageCropDialog({
       );
       const file = await cropFrameImageToFile(imageSrc, crop, fileName, {
         mimeType: fileMimeType,
+        rotation,
+        flipX,
       });
       await onConfirm({ file, transform });
       onOpenChange(false);
@@ -222,8 +250,8 @@ export function SquareImageCropDialog({
         <DialogHeader className={storeAdminDialogHeaderClass}>
           <DialogTitle>Recortar foto</DialogTitle>
           <DialogDescription>
-            Ajusta la imagen dentro del marco. El archivo original se conserva; solo se guarda el
-            encuadre para mostrarlo.
+            Ajusta, gira o refleja la imagen dentro del marco. El archivo original se conserva; solo
+            se guarda el encuadre para mostrarlo.
           </DialogDescription>
         </DialogHeader>
 
@@ -243,13 +271,22 @@ export function SquareImageCropDialog({
             onPointerCancel={onPointerUp}
           >
             {imageSrc && imgSize ? (
-              <img
-                src={imageSrc}
-                alt=""
-                draggable={false}
-                className="absolute max-w-none select-none"
+              <div
+                className="absolute"
                 style={{ left: imgLeft, top: imgTop, width: dispW, height: dispH }}
-              />
+              >
+                <img
+                  src={imageSrc}
+                  alt=""
+                  draggable={false}
+                  className="absolute left-1/2 top-1/2 max-w-none select-none"
+                  style={{
+                    width: imgSize.w * scale,
+                    height: imgSize.h * scale,
+                    transform: `translate(-50%, -50%) rotate(${rotation}deg) scaleX(${flipX ? -1 : 1})`,
+                  }}
+                />
+              </div>
             ) : (
               <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -311,17 +348,53 @@ export function SquareImageCropDialog({
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9 shrink-0 rounded-full"
-                disabled={zoomDisabled || (zoom === ZOOM_FIT && offset.x === 0 && offset.y === 0)}
+                disabled={
+                  zoomDisabled ||
+                  (zoom === ZOOM_FIT && offset.x === 0 && offset.y === 0 && rotation === 0 && !flipX)
+                }
                 aria-label="Restablecer encuadre"
                 title="Restablecer encuadre"
                 onClick={() => {
                   applyZoom(ZOOM_FIT);
                   setOffset({ x: 0, y: 0 });
+                  setRotation(0);
+                  setFlipX(false);
                 }}
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
             </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 rounded-full"
+              disabled={zoomDisabled}
+              onClick={() => {
+                setRotation((r) => (r + 90) % 360);
+                // El desplazamiento se mide sobre la foto girada; se recentra para no perderla del marco.
+                setOffset({ x: 0, y: 0 });
+              }}
+            >
+              <RotateCw className="mr-2 h-4 w-4" />
+              Girar
+            </Button>
+            <Button
+              type="button"
+              variant={flipX ? "secondary" : "outline"}
+              className="h-9 rounded-full"
+              disabled={zoomDisabled}
+              aria-pressed={flipX}
+              onClick={() => {
+                setFlipX((f) => !f);
+                setOffset((o) => ({ x: -o.x, y: o.y }));
+              }}
+            >
+              <FlipHorizontal2 className="mr-2 h-4 w-4" />
+              Espejo
+            </Button>
           </div>
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}

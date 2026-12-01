@@ -154,9 +154,24 @@ export function guestCartItemCount(
   return readGuestStoreCart(storeId, cartKind).items.reduce((sum, row) => sum + row.quantity, 0);
 }
 
-export async function mergeGuestStoreCartToServer(
+const mergesInFlight = new Map<string, Promise<void>>();
+
+/** Sube el carrito de invitado al del usuario; llamadas simultáneas comparten la misma subida. */
+export function mergeGuestStoreCartToServer(
   storeId: number,
   cartKind: StoreProductCatalogKind = "retail",
+): Promise<void> {
+  const key = storageKey(storeId, parseStoreProductCatalogKind(cartKind));
+  const running = mergesInFlight.get(key);
+  if (running) return running;
+  const job = doMergeGuestStoreCart(storeId, cartKind).finally(() => mergesInFlight.delete(key));
+  mergesInFlight.set(key, job);
+  return job;
+}
+
+async function doMergeGuestStoreCart(
+  storeId: number,
+  cartKind: StoreProductCatalogKind,
 ): Promise<void> {
   const kind = parseStoreProductCatalogKind(cartKind);
   const guest = readGuestStoreCart(storeId, kind);
@@ -194,6 +209,12 @@ export async function mergeGuestStoreCartToServer(
       const err = await res.json().catch(() => ({}));
       throw new Error((err as { message?: string }).message || "No se pudo sincronizar el carrito");
     }
+    // Quitar la línea ya subida: si una posterior falla, el reintento no la duplica.
+    const rest = readGuestStoreCart(storeId, kind);
+    writeGuestStoreCart(
+      { ...rest, items: rest.items.filter((row) => row.lineKey !== item.lineKey) },
+      kind,
+    );
   }
   clearGuestStoreCart(storeId, kind);
 }

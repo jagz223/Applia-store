@@ -15,8 +15,11 @@ import {
   CELOSIAS_TAGLINE,
 } from "@/lib/celosias-brand";
 import { cn } from "@/lib/utils";
+import { useDocumentTitle } from "@/hooks/use-document-title";
+import { SiteFooterLinks } from "@/components/SiteFooterLinks";
 
 export default function HomePage() {
+  useDocumentTitle(null);
   const { data: primaryStore } = usePrimaryStore();
   const tiendaHref = getPrimaryStoreVitrinaHref(primaryStore);
   const reduceMotion = useReducedMotion();
@@ -197,6 +200,7 @@ export default function HomePage() {
         <p className="mt-2 text-sm text-neutral-500 dark:text-muted-foreground">
           Cerámicas, porcelanatos y sanitarios · {CELOSIAS_BRAND_NAME}
         </p>
+        <SiteFooterLinks className="mt-6" />
       </footer>
     </div>
   );

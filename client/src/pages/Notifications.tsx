@@ -23,6 +23,7 @@ import {
   getStoreNotificationBody,
   getStoreNotificationTitle,
 } from "@shared/store-notification-copy";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const PAGE_SIZE = 10;
 
@@ -126,6 +127,7 @@ function GoPanicDetailView({ packet }: { packet: Record<string, unknown> | null 
 }
 
 export default function Notifications() {
+  useDocumentTitle("Notificaciones");
   const { isAuthenticated } = useAuth();
   const { notifications, markNotificationAsRead, clearNotifications } = useSocket();
   const [, setLocation] = useLocation();

@@ -78,6 +78,7 @@ import {
 } from "./store-order-notifications";
 import {
   commitStoreOrderStock,
+  findStoreOrderStockShortage,
   syncStoreOrderStockAfterStatusChange,
 } from "./store-order-stock";
 import { getPackRideDeliveryDetail } from "./pack-rides";
@@ -126,6 +127,7 @@ import {
   parseStoreProductCatalogKind,
   storeProductMatchesCatalogKind,
   type StoreProductCatalogKind,
+  normalizeStoreProductCodigoKey,
 } from "@shared/store-schema";
 import {
   isDeliveryLocationInBranchPerimeter,
@@ -211,12 +213,14 @@ import {
 import { normalizeStoreFulfillmentOptions } from "@shared/store-fulfillment";
 import {
   addBodyToCartItem,
+  cartLineKey,
   enrichStoreCart,
   mergeAddCartItem,
   pruneAndSaveCart,
   removeCartItem,
   setCartItemQuantity,
   snapCartItemsToBoxSize,
+  storeStockShortageMessage,
   validateCartFulfillmentForStore,
   validateCartItemForStore,
   validateCheckoutFulfillment,
@@ -1044,6 +1048,18 @@ function parseOptionalAdminListNameQuery(query: unknown): string | undefined {
   return q || undefined;
 }
 
+/** Mensaje si `codigo` ya lo usa otro producto de la tienda (sin distinguir mayúsculas/espacios). */
+async function findDuplicateProductCodigoMessage(
+  storeId: number,
+  codigo: string | null | undefined,
+  excludeProductId?: number,
+): Promise<string | null> {
+  if (!normalizeStoreProductCodigoKey(codigo)) return null;
+  const other = await appliaStorage.getStoreProductByCodigo(storeId, String(codigo));
+  if (!other || other.id === excludeProductId) return null;
+  return `El código "${String(codigo).trim()}" ya está en uso por el producto "${other.name}".`;
+}
+
 /** Query de código: misma aproximación que el nombre (tokens, no igualdad total). */
 function parseOptionalCodigoQuery(query: unknown): string | undefined {
   if (!query || typeof query !== "object") return undefined;
@@ -1096,6 +1112,8 @@ type AdminProductListFilters = {
   priceIvaMax?: number;
   /** true = solo import; false = solo retail; undefined = todos */
   isToImport?: boolean;
+  /** true = con imagen; false = sin imagen; undefined = todos */
+  hasImage?: boolean;
 };
 
 function parseOptionalBooleanQuery(query: unknown, key: string): boolean | undefined {
@@ -1118,6 +1136,7 @@ function parseAdminProductListFilters(query: unknown): AdminProductListFilters {
     priceIvaMin: parseOptionalNonNegativeNumberQuery(query, "priceIvaMin"),
     priceIvaMax: parseOptionalNonNegativeNumberQuery(query, "priceIvaMax"),
     isToImport: parseOptionalBooleanQuery(query, "isToImport"),
+    hasImage: parseOptionalBooleanQuery(query, "hasImage"),
   };
 }
 
@@ -1130,6 +1149,7 @@ function filterSerializedStoreProducts<
     categoryIds: number[];
     subcategoryIds?: number[];
     isToImport?: boolean;
+    hasImage?: boolean;
   },
 >(items: T[], filters: AdminProductListFilters): T[] {
   return items.filter((item) => {
@@ -1150,6 +1170,9 @@ function filterSerializedStoreProducts<
       filters.isToImport !== undefined &&
       (item.isToImport === true) !== filters.isToImport
     ) {
+      return false;
+    }
+    if (filters.hasImage !== undefined && (item.hasImage === true) !== filters.hasImage) {
       return false;
     }
     return true;
@@ -2249,6 +2272,8 @@ export function registerStoreRoutes(app: Express): void {
         const products = await appliaStorage.getStoreProductsByIds(storeId, productIds);
         nextItems = snapCartItemsToBoxSize(nextItems, products);
       }
+      const shortage = await findStoreOrderStockShortage(storeId, nextItems);
+      if (shortage) return res.status(400).json({ message: storeStockShortageMessage(shortage) });
       const saved = await appliaStorage.saveStoreCart(
         userId,
         storeId,
@@ -2292,15 +2317,25 @@ export function registerStoreRoutes(app: Express): void {
       const existing = (await appliaStorage.getStoreCart(userId, storeId, cartKind))?.items ?? [];
       let nextItems = setCartItemQuantity(existing, parsed.data);
       if (parsed.data.quantity > 0) {
+        // El cliente actualiza por lineKey sin reenviar tamaño/personalización: tomarlos de la línea guardada.
+        const lineKey = parsed.data.lineKey?.trim();
+        const savedLine = lineKey ? existing.find((i) => cartLineKey(i) === lineKey) : undefined;
+        const savedProductLine = savedLine?.kind === "product" ? savedLine : undefined;
         const probe =
           parsed.data.kind === "product"
             ? {
                 kind: "product" as const,
                 productId: parsed.data.productId!,
                 quantity: parsed.data.quantity,
-                sizeId: parsed.data.sizeId ?? null,
-                removedIngredientMaterialIds: parsed.data.removedIngredientMaterialIds ?? [],
-                additionalIngredientMaterialIds: parsed.data.additionalIngredientMaterialIds ?? [],
+                sizeId: parsed.data.sizeId ?? savedProductLine?.sizeId ?? null,
+                removedIngredientMaterialIds:
+                  savedProductLine?.removedIngredientMaterialIds ??
+                  parsed.data.removedIngredientMaterialIds ??
+                  [],
+                additionalIngredientMaterialIds:
+                  savedProductLine?.additionalIngredientMaterialIds ??
+                  parsed.data.additionalIngredientMaterialIds ??
+                  [],
               }
             : { kind: "promotion" as const, promotionId: parsed.data.promotionId!, quantity: parsed.data.quantity };
         await validateCartItemForStore(storeId, probe, cartKind);
@@ -2310,6 +2345,11 @@ export function registerStoreRoutes(app: Express): void {
         if (productIds.length > 0) {
           const products = await appliaStorage.getStoreProductsByIds(storeId, productIds);
           nextItems = snapCartItemsToBoxSize(nextItems, products);
+        }
+        // Solo bloquear aumentos: bajar la cantidad siempre debe poder (p. ej. si el stock bajó después).
+        const shortage = await findStoreOrderStockShortage(storeId, nextItems);
+        if (shortage && parsed.data.quantity > (savedLine?.quantity ?? 0)) {
+          return res.status(400).json({ message: storeStockShortageMessage(shortage) });
         }
       }
       const saved = await appliaStorage.saveStoreCart(
@@ -2594,6 +2634,12 @@ export function registerStoreRoutes(app: Express): void {
 
       const amountDue =
         fulfillmentMode === "delivery" ? enriched.subtotal + deliveryFee : enriched.subtotal;
+
+      // Stock antes de consumir el carrito: si falta, el carrito queda intacto y no se crea pedido.
+      const stockShortage = await findStoreOrderStockShortage(storeId, orderItems);
+      if (stockShortage) {
+        return res.status(400).json({ message: storeStockShortageMessage(stockShortage) });
+      }
 
       // Antiraiding: no otro pedido hasta 10s después del anterior (reintentos idempotentes sí).
       try {
@@ -4184,6 +4230,8 @@ export function registerStoreRoutes(app: Express): void {
           priceWithIva: priceWithIva(displayPrice),
           categoryIds: p.categoryIds ?? [],
           subcategoryIds: p.subcategoryIds ?? [],
+          isToImport: p.isToImport === true,
+          hasImage: storeProductHasShowcaseImage(p),
         };
       });
       const filtered = filterSerializedStoreProducts(filterable, filters);
@@ -4235,6 +4283,8 @@ export function registerStoreRoutes(app: Express): void {
         parsed.data.ingredientAdditionals ?? [],
       );
       if (priceError) return res.status(400).json({ message: priceError });
+      const codigoConflict = await findDuplicateProductCodigoMessage(storeId, parsed.data.codigo);
+      if (codigoConflict) return res.status(409).json({ message: codigoConflict, field: "codigo" });
       await assertStoreCategoryIds(storeId, parsed.data.categoryIds ?? []);
       const categoryIds = parsed.data.categoryIds ?? [];
       const subcategoryIds = await pruneProductSubcategoryIds(
@@ -4598,6 +4648,14 @@ export function registerStoreRoutes(app: Express): void {
       }
       const existing = await appliaStorage.getStoreProduct(storeId, productId);
       if (!existing) return res.status(404).json({ message: "Producto no encontrado." });
+      if (parsed.data.codigo !== undefined) {
+        const codigoConflict = await findDuplicateProductCodigoMessage(
+          storeId,
+          parsed.data.codigo,
+          productId,
+        );
+        if (codigoConflict) return res.status(409).json({ message: codigoConflict, field: "codigo" });
+      }
       const sizes =
         parsed.data.sizes !== undefined
           ? normalizeStoreProductSizes(parsed.data.sizes)
@@ -4682,6 +4740,15 @@ export function registerStoreRoutes(app: Express): void {
       if (!storeId || !productId) return res.status(400).json({ message: "ID inválido." });
       await requireStoreOwner(userId, storeId);
       await appliaStorage.deleteStoreProduct(storeId, productId);
+      // Las promociones no deben seguir vendiendo un producto borrado; sin productos, se desactivan.
+      for (const promo of await appliaStorage.listStorePromotions(storeId)) {
+        if (!promo.items.some((item) => item.productId === productId)) continue;
+        const items = promo.items.filter((item) => item.productId !== productId);
+        await appliaStorage.updateStorePromotion(storeId, promo.id, {
+          items,
+          ...(items.length === 0 ? { status: "inactive" as const } : {}),
+        });
+      }
       return res.status(204).send();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -4969,6 +5036,14 @@ export function registerStoreRoutes(app: Express): void {
     }
   });
 
+  /** Materiales son globales: solo admin de plataforma o dueños de tienda (como el resto del catálogo). */
+  async function canManageIngredientMaterials(req: any, userId: string): Promise<boolean> {
+    if (hasAdminPrivileges(req.user?.role)) return true;
+    const dbUser = await appliaStorage.getUserById(userId);
+    if (hasAdminPrivileges((dbUser as { role?: string } | undefined)?.role)) return true;
+    return Boolean(await appliaStorage.getStoreByOwnerUserId(userId));
+  }
+
   app.post("/api/ingredients-materials", authenticateJWT, async (req: any, res) => {
     try {
       const parsed = insertIngredientMaterialSchema.safeParse(req.body ?? {});
@@ -4980,6 +5055,9 @@ export function registerStoreRoutes(app: Express): void {
       }
       const userId = String(req.user?.id ?? "");
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!(await canManageIngredientMaterials(req, userId))) {
+        return res.status(403).json({ message: "No tienes permiso para gestionar materiales." });
+      }
 
       const item = await appliaStorage.createIngredientMaterial(parsed.data);
       return res.status(201).json({ item: serializeIngredientMaterial(item) });
@@ -5010,6 +5088,9 @@ export function registerStoreRoutes(app: Express): void {
       }
       const userId = String(req.user?.id ?? "");
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!(await canManageIngredientMaterials(req, userId))) {
+        return res.status(403).json({ message: "No tienes permiso para gestionar materiales." });
+      }
 
       const item = await appliaStorage.updateIngredientMaterial(id, parsed.data);
       return res.json({ item: serializeIngredientMaterial(item) });
@@ -5039,6 +5120,9 @@ export function registerStoreRoutes(app: Express): void {
       }
       const userId = String(req.user?.id ?? "");
       if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!(await canManageIngredientMaterials(req, userId))) {
+        return res.status(403).json({ message: "No tienes permiso para gestionar materiales." });
+      }
 
       await appliaStorage.deleteIngredientMaterial(id);
       return res.json({ ok: true, id });

@@ -7,7 +7,16 @@ export const DEFAULT_STORE_IMAGE_TRANSFORM = {
   zoom: 1,
   offsetX: 0,
   offsetY: 0,
+  rotation: 0,
+  flipX: false,
 } as const;
+
+/** Lleva cualquier ángulo a 0/90/180/270. */
+export function normalizeStoreImageRotation(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 0;
+  return (((Math.round(n / 90) * 90) % 360) + 360) % 360;
+}
 
 export const storeImageTransformSchema = z.object({
   zoom: z
@@ -17,6 +26,11 @@ export const storeImageTransformSchema = z.object({
     .default(DEFAULT_STORE_IMAGE_TRANSFORM.zoom),
   offsetX: z.number().default(DEFAULT_STORE_IMAGE_TRANSFORM.offsetX),
   offsetY: z.number().default(DEFAULT_STORE_IMAGE_TRANSFORM.offsetY),
+  rotation: z
+    .number()
+    .transform(normalizeStoreImageRotation)
+    .default(DEFAULT_STORE_IMAGE_TRANSFORM.rotation),
+  flipX: z.boolean().default(DEFAULT_STORE_IMAGE_TRANSFORM.flipX),
 });
 
 export type StoreImageTransform = z.infer<typeof storeImageTransformSchema>;
@@ -44,6 +58,8 @@ export function normalizeStoreImageTransform(raw: unknown): StoreImageTransform 
     zoom,
     offsetX: Number.isFinite(offsetXRaw) ? offsetXRaw : DEFAULT_STORE_IMAGE_TRANSFORM.offsetX,
     offsetY: Number.isFinite(offsetYRaw) ? offsetYRaw : DEFAULT_STORE_IMAGE_TRANSFORM.offsetY,
+    rotation: normalizeStoreImageRotation((raw as { rotation?: unknown }).rotation),
+    flipX: (raw as { flipX?: unknown }).flipX === true,
   };
 }
 

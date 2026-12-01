@@ -41,6 +41,7 @@ import { StoreShowcaseBannersCarousel } from "@/components/store/StoreShowcaseBa
 import { StoreShowcasePopupsModal } from "@/components/store/StoreShowcasePopupsModal";
 import { StoreContactChannels } from "@/components/store/StoreContactChannels";
 import { bannerVisibleForShowcaseCategoryFilter } from "@shared/store-showcase-ads-schema";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 type StorePayload = {
   id: number;
@@ -152,8 +153,10 @@ export default function StorePage() {
 
   const { data, isLoading, error } = useStoreBySlug(slug, Boolean(slug));
   const storeId = data?.store?.id ?? 0;
+  useDocumentTitle(catalogKind === "import" ? "Para importar" : "Tienda");
   const addToCartMutation = useAddToStoreCart(storeId, catalogKind);
-  const canManageStorePreview = Boolean(data?.isOwner) || isAdmin;
+  // El admin de plataforma navega como cliente para simular compras (el pago queda bloqueado en el checkout).
+  const canManageStorePreview = Boolean(data?.isOwner) && !isAdmin;
   const { data: mobileCart } = useStoreCart(
     storeId,
     Boolean(storeId) && isAuthenticated && !canManageStorePreview,
@@ -349,7 +352,7 @@ export default function StorePage() {
   const { store, isOwner } = data;
   const canManageStore = isOwner || isAdmin;
   const showSidePanel = true;
-  const showCustomerCart = !canManageStore;
+  const showCustomerCart = !canManageStore || isAdmin;
   const cartActionsEnabled = showCustomerCart;
   const customizing = showCustomerCart && selectedProductId != null;
   const viewingPromotion = showCustomerCart && selectedPromotion != null;

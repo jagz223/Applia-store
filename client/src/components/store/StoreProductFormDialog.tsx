@@ -202,6 +202,8 @@ export function StoreProductFormDialog({
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [codigoError, setCodigoError] = useState<string | null>(null);
   const [hasSizes, setHasSizes] = useState(false);
   const [sizeCountInput, setSizeCountInput] = useState("2");
   const [sizeDrafts, setSizeDrafts] = useState<SizeDraft[]>([]);
@@ -260,6 +262,8 @@ export function StoreProductFormDialog({
     if (product) {
       setName(product.name);
       setDescription(product.description ?? "");
+      setCodigo(product.codigo ?? "");
+      setCodigoError(null);
       const savedSizes = product.sizes ?? [];
       if (savedSizes.length > 0) {
         setHasSizes(true);
@@ -350,6 +354,8 @@ export function StoreProductFormDialog({
       hydratingIngredientsRef.current = false;
       setName("");
       setDescription("");
+      setCodigo("");
+      setCodigoError(null);
       setHasSizes(false);
       setSizeCountInput("2");
       setSizeDrafts([]);
@@ -401,12 +407,16 @@ export function StoreProductFormDialog({
     });
   }, [open, allSubcategories]);
 
-  /** Si se quita una categoría, quitar sus subcategorías del producto. */
-  useEffect(() => {
-    if (!open) return;
-    const allowed = new Set(categories.map((c) => c.id));
-    setSubcategories((prev) => prev.filter((s) => allowed.has(s.categoryId)));
-  }, [open, categories]);
+  /**
+   * Si el usuario quita una categoría, quitar sus subcategorías del producto.
+   * Va en el onChange (no en un efecto): un efecto corría al abrir con las categorías aún vacías y borraba las subcategorías cargadas.
+   */
+  function handleCategoriesChange(next: SelectedEntity[]) {
+    setCategories(next);
+    const allowed = new Set(next.map((c) => c.id));
+    // categoryId 0 = subcategoría aún sin resolver (la lista no cargó); no podarla.
+    setSubcategories((prev) => prev.filter((s) => s.categoryId === 0 || allowed.has(s.categoryId)));
+  }
 
   /** Mantener la cantidad de borradores de tamaño alineada con el número indicado. */
   useEffect(() => {
@@ -666,6 +676,7 @@ export function StoreProductFormDialog({
       const payload = {
         name: trimmedName,
         description: description.trim() || null,
+        codigo: codigo.trim() || null,
         price: visualPrice,
         pricesByCurrency,
         sizes: hasSizes ? sizesPayload : [],
@@ -712,10 +723,12 @@ export function StoreProductFormDialog({
       revokeBlobPreviews(imageDrafts);
       handleOpenChange(false);
     } catch (err) {
+      const message = err instanceof Error ? err.message : "Error desconocido";
+      if (/^El código .* ya está en uso/.test(message)) setCodigoError(message);
       toast({
         variant: "destructive",
         title: isEdit ? "No se pudo actualizar" : "No se pudo crear",
-        description: err instanceof Error ? err.message : "Error desconocido",
+        description: message,
       });
     } finally {
       setSubmitting(false);
@@ -747,11 +760,34 @@ export function StoreProductFormDialog({
               <Input
                 id="product-name"
                 className={storeAdminFieldClass}
+                autoComplete="off"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={200}
                 required
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="product-codigo">Código</Label>
+              <Input
+                id="product-codigo"
+                className={storeAdminFieldClass}
+                autoComplete="off"
+                value={codigo}
+                onChange={(e) => {
+                  setCodigo(e.target.value);
+                  setCodigoError(null);
+                }}
+                maxLength={120}
+                aria-invalid={codigoError ? true : undefined}
+                aria-describedby={codigoError ? "product-codigo-error" : undefined}
+              />
+              {codigoError ? (
+                <p id="product-codigo-error" className="text-sm text-destructive">
+                  {codigoError}
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-2">
@@ -1065,7 +1101,7 @@ export function StoreProductFormDialog({
               storeId={storeId}
               selected={categories}
               disabled={saving}
-              onChange={setCategories}
+              onChange={handleCategoriesChange}
             />
 
             <StoreProductSubcategoryPicker

@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { RecoveryQuestionsForm, type RecoveryAnswerDraft } from "@/components/account-recovery/RecoveryQuestionsForm";
 import { useNoIndex } from "@/hooks/use-no-index";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const emptyDraft = (): [RecoveryAnswerDraft, RecoveryAnswerDraft, RecoveryAnswerDraft] => [
   { questionId: "", answer: "" },
@@ -25,6 +26,7 @@ const emptyDraft = (): [RecoveryAnswerDraft, RecoveryAnswerDraft, RecoveryAnswer
 ];
 
 export default function AccountRecoverySetup() {
+  useDocumentTitle("Recuperación de cuenta");
   useNoIndex();
   const [, setLocation] = useLocation();
   const search = useSearch();

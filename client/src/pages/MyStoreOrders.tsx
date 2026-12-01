@@ -31,6 +31,7 @@ import { StoreOrderDeliveryRouteMap } from "@/components/store/StoreOrderDeliver
 import { StoreMyOrderChatPanel } from "@/components/store/StoreMyOrderChatPanel";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 function formatPrice(value: number) {
   return new Intl.NumberFormat("es-VE", {
@@ -228,6 +229,7 @@ function MyOrderDetailContent({ orderId }: { orderId: number }) {
 }
 
 export default function MyStoreOrders() {
+  useDocumentTitle("Mis pedidos");
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const searchQs = useSearch();

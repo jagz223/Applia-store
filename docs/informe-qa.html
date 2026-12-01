@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de QA de la tienda en línea · Celosías Larenses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0F2744;
+    --navy-ink: #13254A;
+    --brick: #B3261E;
+    --porcelain: #F2F4F7;
+    --paper: #FFFFFF;
+    --grout: #D6DBE3;
+    --muted: #55627A;
+    --glaze: #1E6B52;
+    --glaze-bg: #E7F3EE;
+    --before-bg: #FBEDEC;
+    --amber: #8A5A00;
+    --amber-bg: #FFF4DC;
+    --radius-s: 6px;
+    --radius-m: 12px;
+    --measure: 72ch;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --navy: #9DB7E6;
+      --navy-ink: #E6ECF7;
+      --brick: #F08A80;
+      --porcelain: #0D1726;
+      --paper: #142135;
+      --grout: #2A3A54;
+      --muted: #A3B0C6;
+      --glaze: #7FD1AE;
+      --glaze-bg: #12332A;
+      --before-bg: #3A1D1F;
+      --amber: #F3C266;
+      --amber-bg: #33280F;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body {
+    margin: 0;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--navy-ink);
+    background: var(--porcelain);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--brick);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.86em;
+    background: color-mix(in srgb, var(--grout) 55%, transparent);
+    padding: 0.08em 0.38em;
+    border-radius: 4px;
+    word-break: break-word;
+  }
+
+  /* Celosía: lamas que se abren al cargar */
+  .louvers {
+    display: grid;
+    grid-template-rows: repeat(9, 1fr);
+    gap: 7px;
+    height: 150px;
+    padding: 18px 0;
+    background: linear-gradient(180deg, #FFE9B8 0%, #F6C979 100%);
+    overflow: hidden;
+  }
+  .louvers span {
+    display: block;
+    background: linear-gradient(180deg, #1B3A63 0%, var(--navy) 55%, #0A1C33 100%);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+    transform-origin: center;
+    transform: scaleY(2.4);
+    animation: open 900ms cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @media (prefers-color-scheme: dark) {
+    .louvers { background: linear-gradient(180deg, #3A2E12 0%, #2A2412 100%); }
+    .louvers span { background: linear-gradient(180deg, #24466F 0%, #183253 55%, #0B1A2C 100%); }
+  }
+  .louvers span:nth-child(2) { animation-delay: 40ms; }
+  .louvers span:nth-child(3) { animation-delay: 80ms; }
+  .louvers span:nth-child(4) { animation-delay: 120ms; }
+  .louvers span:nth-child(5) { animation-delay: 160ms; }
+  .louvers span:nth-child(6) { animation-delay: 200ms; }
+  .louvers span:nth-child(7) { animation-delay: 240ms; }
+  .louvers span:nth-child(8) { animation-delay: 280ms; }
+  .louvers span:nth-child(9) { animation-delay: 320ms; }
+  @keyframes open { to { transform: scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .louvers span { animation: none; transform: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  .hero {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 2.5rem;
+  }
+  .hero .brand {
+    margin: 0 0 1.25rem;
+    font-weight: 600;
+    color: var(--brick);
+  }
+  .hero h1 {
+    margin: 0;
+    max-width: 18ch;
+    font-size: clamp(2.2rem, 5.2vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .hero .lede {
+    max-width: 62ch;
+    margin: 1.25rem 0 0;
+    font-size: 1.125rem;
+    color: var(--muted);
+  }
+  .tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2.5rem;
+    margin: 2rem 0 0;
+    padding: 1.25rem 0 0;
+    border-top: 1px solid var(--grout);
+    list-style: none;
+  }
+  .tally li { display: flex; align-items: baseline; gap: 0.5rem; }
+  .tally b { font-size: 1.75rem; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; }
+  .tally span { color: var(--muted); }
+  .meta { margin: 1rem 0 0; font-size: 0.9rem; color: var(--muted); }
+
+  /* Layout con índice */
+  .layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.5rem 5rem;
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+  .toc {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    font-size: 0.94rem;
+  }
+  .toc p { margin: 0 0 0.6rem; font-weight: 700; color: var(--navy); }
+  .toc ol { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--grout); }
+  .toc a {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0 0.4rem 0.9rem;
+    margin-left: -2px;
+    border-left: 2px solid transparent;
+    text-decoration: none;
+    color: var(--muted);
+  }
+  .toc a:hover { color: var(--navy-ink); border-left-color: var(--navy); }
+  .toc a small { font-variant-numeric: tabular-nums; }
+
+  main { min-width: 0; }
+  section { margin-top: 3.5rem; }
+  section:first-child { margin-top: 0; }
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+    color: var(--navy);
+  }
+  .section-intro { max-width: var(--measure); margin: 0 0 1.75rem; color: var(--muted); }
+  h3 { margin: 0; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
+  p, li { max-width: var(--measure); }
+
+  /* Filtros */
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.5rem; }
+  .filters button {
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--grout);
+    background: var(--paper);
+    color: var(--navy-ink);
+    cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: var(--paper); }
+
+  /* Entradas de bug */
+  .fix {
+    background: var(--paper);
+    border: 1px solid var(--grout);
+    border-radius: var(--radius-m);
+    padding: 1.5rem 1.6rem;
+    margin: 0 0 1.25rem;
+  }
+  .fix[hidden] { display: none; }
+  .fix header { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.1rem; }
+  .tag {
+    align-self: flex-start;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.18rem 0.6rem;
+    border-radius: var(--radius-s);
+  }
+  .tag--seguridad { background: var(--brick); color: #fff; }
+  @media (prefers-color-scheme: dark) { .tag--seguridad { color: #2A0F0E; } }
+  .tag--datos { background: var(--amber-bg); color: var(--amber); }
+  .tag--stock { background: color-mix(in srgb, var(--navy) 14%, transparent); color: var(--navy); }
+  .tag--compra { background: var(--glaze-bg); color: var(--glaze); }
+  .tag--sitio { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--navy-ink); }
+
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .ba div { border-radius: var(--radius-s); padding: 0.9rem 1rem; }
+  .ba h4 { margin: 0 0 0.25rem; font-size: 0.9rem; font-weight: 700; }
+  .ba p { margin: 0; font-size: 0.97rem; }
+  .before { background: var(--before-bg); }
+  .before h4 { color: var(--brick); }
+  .after { background: var(--glaze-bg); }
+  .after h4 { color: var(--glaze); }
+  .how { margin: 1rem 0 0; }
+  .proof { margin: 0.6rem 0 0; font-size: 0.93rem; color: var(--muted); }
+  .impact {
+    margin: 1rem 0 0;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--amber);
+    background: var(--amber-bg);
+    border-radius: 0 var(--radius-s) var(--radius-s) 0;
+    font-size: 0.95rem;
+  }
+  details { margin: 1rem 0 0; border-top: 1px dashed var(--grout); padding-top: 0.75rem; }
+  summary { cursor: pointer; font-weight: 600; font-size: 0.93rem; color: var(--navy); }
+  details p, details ul { font-size: 0.93rem; }
+  .files { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+
+  /* Listas de funciones y eliminados */
+  .feature-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; border-top: 1px solid var(--grout); }
+  .feature-list li {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--grout);
+  }
+  .feature-list h3 { font-size: 1.05rem; }
+  .feature-list p { margin: 0; }
+  .feature-list p + p { margin-top: 0.4rem; font-size: 0.93rem; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--grout); border-radius: var(--radius-m); overflow: hidden; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--grout); vertical-align: top; }
+  th { font-weight: 700; color: var(--navy); background: color-mix(in srgb, var(--grout) 35%, var(--paper)); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tfoot td { font-weight: 700; }
+
+  .todo { list-style: none; padding: 0; margin: 0; }
+  .todo li {
+    max-width: none;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.75rem;
+    background: var(--paper);
+    border: 1px solid var(--grout);
+    border-left: 4px solid var(--navy);
+    border-radius: var(--radius-s);
+  }
+  .todo li.urgent { border-left-color: var(--brick); }
+  .todo li strong { display: block; margin-bottom: 0.2rem; }
+  .todo li p { margin: 0; }
+
+  footer.end { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 3rem; border-top: 1px solid var(--grout); color: var(--muted); font-size: 0.9rem; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 2rem; }
+    .toc { position: static; }
+    .toc ol { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; border-left: 0; }
+    .toc a { padding: 0.25rem 0; border-left: 0; margin: 0; }
+    .toc a small { display: none; }
+  }
+  @media (max-width: 640px) {
+    .ba { grid-template-columns: 1fr; }
+    .fix { padding: 1.2rem 1.1rem; }
+    .feature-list li { grid-template-columns: 1fr; gap: 0.35rem; }
+    .louvers { height: 96px; gap: 5px; padding: 12px 0; }
+    .hero { padding-top: 2rem; }
+    th, td { padding: 0.6rem 0.7rem; }
+  }
+  @media print {
+    .louvers, .filters, .toc { display: none; }
+    .layout { grid-template-columns: 1fr; }
+    .fix { break-inside: avoid; }
+    details { display: block; }
+    details > *:not(summary) { display: block; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<div class="louvers" aria-hidden="true">
+  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<header class="hero">
+  <p class="brand">Celosías Larenses C.A.</p>
+  <h1>Informe de QA de la tienda en línea</h1>
+  <p class="lede">
+    Qué fallaba, qué hacía cada falla, cómo se corrigió y cómo funciona ahora. También lo que se agregó
+    para que el sitio esté listo para publicarse y lo que se eliminó.
+  </p>
+  <ul class="tally">
+    <li><b>14</b> <span>bugs corregidos</span></li>
+    <li><b>1</b> <span>de seguridad</span></li>
+    <li><b>11</b> <span>funciones nuevas</span></li>
+    <li><b>~13 MB</b> <span>de archivos eliminados</span></li>
+  </ul>
+  <p class="meta">26 de noviembre de 2026 · Pruebas en navegador con usuarios de prueba (admin y cliente). Todo lo creado en pruebas lleva el prefijo «ZZ TEST».</p>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contenido">
+    <p>Contenido</p>
+    <ol>
+      <li><a href="#bugs">Bugs corregidos <small>14</small></a></li>
+      <li><a href="#nuevo">Funciones nuevas <small>11</small></a></li>
+      <li><a href="#eliminado">Eliminado <small>8</small></a></li>
+      <li><a href="#probado">Probado sin fallos</a></li>
+      <li><a href="#pendiente">Pendiente <small>8</small></a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <!-- BUGS -->
+    <section id="bugs" aria-labelledby="bugs-title">
+      <h2 id="bugs-title">Bugs corregidos</h2>
+      <p class="section-intro">
+        Ordenados por gravedad. Cada uno muestra cómo se comportaba la tienda antes y cómo se comporta ahora.
+        El detalle técnico y los archivos están dentro de cada uno.
+      </p>
+
+      <div class="filters" role="group" aria-label="Filtrar por tipo">
+        <button type="button" data-filter="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filter="seguridad" aria-pressed="false">Seguridad</button>
+        <button type="button" data-filter="datos" aria-pressed="false">Datos del catálogo</button>
+        <button type="button" data-filter="stock" aria-pressed="false">Stock y pagos</button>
+        <button type="button" data-filter="compra" aria-pressed="false">Compra</button>
+        <button type="button" data-filter="sitio" aria-pressed="false">Sitio</button>
+      </div>
+
+      <article class="fix" data-cat="seguridad">
+        <header>
+          <span class="tag tag--seguridad">Seguridad</span>
+          <h3>Cualquier cliente podía crear, renombrar y borrar materiales</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Bastaba con haber iniciado sesión. Un cliente común pudo crear, renombrar y borrar materiales, que son compartidos por todas las tiendas.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Solo el administrador de la plataforma o el dueño de una tienda pueden modificarlos. Un cliente o un empleado recibe «No tienes permiso para gestionar materiales».</p></div>
+        </div>
+        <p class="how"><strong>Cómo se corrigió:</strong> se agregó una verificación de permisos en el servidor antes de crear, editar o borrar un material. Los empleados quedan fuera porque tampoco pueden editar productos ni ven la sección de materiales.</p>
+        <p class="proof">Probado con el usuario cliente: antes 201 / 200 / 200 (crear, renombrar, borrar); ahora 403.</p>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>Las rutas <code>POST</code>, <code>PATCH/PUT</code> y <code>DELETE /api/ingredients-materials</code> solo usaban <code>authenticateJWT</code>. Ahora llaman a <code>canManageIngredientMaterials</code>.</p>
+          <ul class="files"><li><code>server/routes-stores.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="datos">
+        <header>
+          <span class="tag tag--datos">Datos del catálogo</span>
+          <h3>Editar un producto le borraba la subcategoría</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Al abrir «Editar producto», la subcategoría no aparecía y, al guardar, el producto se quedaba sin ella aunque no se hubiera tocado.</p></div>
+          <div class="after"><h4>Ahora</h4><p>La subcategoría se carga y se conserva. Solo se quita si quitas la categoría a la que pertenece.</p></div>
+        </div>
+        <p class="how"><strong>Cómo se corrigió:</strong> la limpieza de subcategorías ahora corre solo cuando el usuario quita una categoría, no al abrir el formulario.</p>
+        <p class="impact"><strong>Ya afectó datos reales:</strong> 130 productos editados después de crearse no tienen subcategoría aunque su categoría sí tiene. El bug venía del commit <code>074d00c</code> (7 de septiembre). Hay que restaurarlas (ver Pendiente).</p>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>Un efecto se ejecutaba al abrir el diálogo cuando la lista de subcategorías aún no había cargado; la subcategoría del producto quedaba con categoría desconocida y se eliminaba.</p>
+          <ul class="files"><li><code>client/src/components/store/StoreProductFormDialog.tsx</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="datos">
+        <header>
+          <span class="tag tag--datos">Datos del catálogo</span>
+          <h3>Editar una categoría podía quitársela a todos sus productos</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Si renombrabas una categoría y guardabas antes de que terminara de cargar su lista de productos, todos los productos perdían esa categoría.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Si la lista no cargó, el formulario no la envía y los productos no se tocan. El nombre sí se guarda.</p></div>
+        </div>
+        <p class="how"><strong>Cómo se corrigió:</strong> el formulario solo envía la lista de productos cuando ya tiene el detalle de esa categoría.</p>
+        <p class="proof">Probado retrasando la carga 8 segundos: con el código anterior los productos pasaron de 6 a 0; ahora quedan los 6. Editar subcategorías no toca los productos.</p>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>El diálogo empezaba con la selección vacía y enviaba <code>productIds: []</code>; el servidor (<code>syncCategoryProductMembership</code>) sacaba la categoría de todo producto que no viniera en la lista.</p>
+          <ul class="files"><li><code>client/src/components/store/StoreCategoryFormDialog.tsx</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="datos">
+        <header>
+          <span class="tag tag--datos">Datos del catálogo</span>
+          <h3>Borrar un material no lo quitaba de los productos</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>El aviso decía «Los productos que lo usen dejarán de mostrarlo», pero el producto lo seguía ofreciendo como «Item #4 +2,32 REF» y el carrito lo cobraba.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Antes de borrar el material se quita de todos los productos que lo usan: base, quitables y adicionales. Si eso falla, el material no se borra.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>Se busca en Firestore con <code>array-contains</code> sobre <code>ingredientMaterialIds</code> y se actualiza cada producto con <code>withoutIngredientMaterial</code>.</p>
+          <ul class="files">
+            <li><code>server/storage-firestore.ts</code></li>
+            <li><code>server/storage-applia.ts</code></li>
+            <li><code>shared/store-schema.ts</code></li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="datos">
+        <header>
+          <span class="tag tag--datos">Datos del catálogo</span>
+          <h3>Borrar un producto lo dejaba dentro de las promociones</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>La promoción seguía mostrando «Producto #2634» y se podía comprar. Se llegó a crear un pedido con un producto que ya no existía.</p></div>
+          <div class="after"><h4>Ahora</h4><p>El producto sale de todas las promociones que lo incluían. Si una promoción se queda sin productos, se desactiva.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>La ruta <code>DELETE /api/stores/:storeId/products/:productId</code> ahora recorre las promociones de la tienda y actualiza sus líneas.</p>
+          <ul class="files"><li><code>server/routes-stores.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="datos">
+        <header>
+          <span class="tag tag--datos">Datos del catálogo</span>
+          <h3>La vitrina podía mostrar datos viejos hasta 2 minutos</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Si alguien editaba un producto, una categoría o una promoción mientras la vitrina estaba cargando, la versión vieja quedaba guardada. Una promoción recién activada no aparecía.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Una carga que empezó antes del cambio ya no se guarda. La vitrina se actualiza en unos 4 a 8 segundos.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>Se agregó un contador de versión por tienda que sube con cada invalidación; las cargas en curso comparan su versión antes de guardar en caché.</p>
+          <ul class="files">
+            <li><code>server/store-catalog-cache.ts</code></li>
+            <li><code>server/store-catalog-read.ts</code></li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="stock">
+        <header>
+          <span class="tag tag--stock">Stock y pagos</span>
+          <h3>Se podía comprar más cantidad que la disponible</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>El carrito y el checkout aceptaban más unidades que el stock, sobre todo sumando tamaños distintos del mismo producto. El pedido se creaba y luego quedaba rechazado.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Agregar o subir la cantidad por encima del stock muestra «Solo quedan 3 disponibles». Bajar la cantidad siempre se puede. Si el stock baja entre agregar y pagar, la compra se bloquea, el carrito queda intacto y no se crea pedido.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>Nueva función <code>findStoreOrderStockShortage</code>, con la misma cuenta que se usa al descontar stock. Se llama al agregar, al cambiar la cantidad y antes de consumir el carrito en el checkout.</p>
+          <ul class="files">
+            <li><code>server/store-order-stock.ts</code></li>
+            <li><code>server/routes-stores.ts</code></li>
+            <li><code>server/store-cart.ts</code></li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="stock">
+        <header>
+          <span class="tag tag--stock">Stock y pagos</span>
+          <h3>El carrito no contaba el stock de las promociones</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Se podía subir a 2 packs aunque no alcanzara el inventario. El error recién aparecía al pulsar «Confirmar compra».</p></div>
+          <div class="after"><h4>Ahora</h4><p>Cada promoción cuenta sus productos por la cantidad de packs, y el aviso aparece al pulsar «+».</p></div>
+        </div>
+        <p class="proof">Probado: con 3 unidades y un pack de 2, el segundo pack se rechaza. Al comprar uno, el stock pasa de 3 a 1; al rechazar el pedido vuelve a 3, y al reconfirmarlo baja otra vez.</p>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>El carrito usa ahora <code>findStoreOrderStockShortage</code> también para carritos que solo tienen promociones; se eliminó la validación anterior, que ignoraba las promociones.</p>
+          <ul class="files"><li><code>server/routes-stores.ts</code></li><li><code>server/store-order-stock.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="stock">
+        <header>
+          <span class="tag tag--stock">Stock y pagos</span>
+          <h3>Cambiar la cantidad perdía el tamaño o la personalización</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Al pulsar «+» o «−» en una línea con tamaño o con materiales personalizados, la validación revisaba el producto sin ese tamaño ni esa personalización.</p></div>
+          <div class="after"><h4>Ahora</h4><p>Se toman el tamaño y la personalización de la línea guardada en el carrito.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p>El cliente actualiza por <code>lineKey</code> sin reenviar tamaño ni materiales; el servidor ahora los recupera de la línea existente.</p>
+          <ul class="files"><li><code>server/routes-stores.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="compra">
+        <header>
+          <span class="tag tag--compra">Compra</span>
+          <h3>El carrito de invitado se perdía al iniciar sesión</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Lo que un visitante agregaba sin cuenta se unía a su carrito solo si entraba con Google o Facebook. Con correo o al registrarse, se perdía.</p></div>
+          <div class="after"><h4>Ahora</h4><p>El carrito de invitado se une también al entrar con correo y al crear la cuenta.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <ul class="files"><li><code>client/src/lib/guest-store-cart.ts</code></li><li><code>client/src/pages/Register.tsx</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="compra">
+        <header>
+          <span class="tag tag--compra">Compra</span>
+          <h3>La compra fallaba al entrar por la IP de la red local</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Al confirmar la compra aparecía «crypto.randomUUID is not a function» si se entraba por HTTP con la IP de la red, en lugar de HTTPS.</p></div>
+          <div class="after"><h4>Ahora</h4><p>La compra y las subidas de imágenes funcionan en cualquier dirección.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <p><code>crypto.randomUUID</code> solo existe en contextos seguros. Se usa una alternativa cuando no está disponible.</p>
+          <ul class="files"><li><code>client/src/lib/firebase-client.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="compra">
+        <header>
+          <span class="tag tag--compra">Compra</span>
+          <h3>Mensaje de stock con mala gramática</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>«Solo quedan 1 disponibles de…»</p></div>
+          <div class="after"><h4>Ahora</h4><p>«Solo queda 1 disponible de…»</p></div>
+        </div>
+        <details>
+          <summary>Archivo</summary>
+          <ul class="files"><li><code>server/store-cart.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="sitio">
+        <header>
+          <span class="tag tag--sitio">Sitio</span>
+          <h3>El sitemap y robots.txt apuntaban a otro sitio</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>Listaban <code>applia.com</code> y rutas que no existen en esta tienda (<code>/explore</code>, <code>/categories</code>, <code>/become-pro</code>).</p></div>
+          <div class="after"><h4>Ahora</h4><p>Listan las páginas reales y la vitrina de cada tienda activa, con el dominio configurado en <code>PUBLIC_SITE_URL</code> o, si no está, el dominio de la visita.</p></div>
+        </div>
+        <details>
+          <summary>Detalle técnico y archivos</summary>
+          <ul class="files"><li><code>server/seo.ts</code></li></ul>
+        </details>
+      </article>
+
+      <article class="fix" data-cat="sitio">
+        <header>
+          <span class="tag tag--sitio">Sitio</span>
+          <h3>La página 404 era la plantilla en inglés</h3>
+        </header>
+        <div class="ba">
+          <div class="before"><h4>Antes</h4><p>«404 Page Not Found. Did you forget to add the page to the router?»</p></div>
+          <div class="after"><h4>Ahora</h4><p>«Página no encontrada», con el estilo de la marca y botones para ir a la tienda o volver al inicio.</p></div>
+        </div>
+        <details>
+          <summary>Archivo</summary>
+          <ul class="files"><li><code>client/src/pages/not-found.tsx</code></li></ul>
+        </details>
+      </article>
+    </section>
+
+    <!-- NUEVO -->
+    <section id="nuevo" aria-labelledby="nuevo-title">
+      <h2 id="nuevo-title">Funciones nuevas</h2>
+      <p class="section-intro">Lo que el sitio no tenía y que hace falta para publicarlo.</p>
+      <ul class="feature-list">
+        <li>
+          <h3>Política de privacidad</h3>
+          <div>
+            <p>Página <code>/privacidad</code>. Explica qué datos se guardan (cuenta, pedidos, ubicación de entrega, comprobantes, chats, notificaciones), para qué, con quién se comparten y cómo pedir que se borren.</p>
+            <p><code>client/src/pages/Legal.tsx</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Términos y condiciones</h3>
+          <div>
+            <p>Página <code>/terminos</code>: precios con IVA y tasa BCV, pedidos y rechazos, entrega, importaciones por WhatsApp, cambios y devoluciones.</p>
+            <p><code>client/src/pages/Legal.tsx</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Aceptación en registro y compra</h3>
+          <div>
+            <p>«Al registrarte aceptas…» y «Al confirmar aceptas…», con enlaces que abren en otra pestaña para no perder lo que el cliente llenó.</p>
+            <p><code>client/src/pages/Register.tsx</code>, <code>client/src/components/store/StoreCartCheckoutDialog.tsx</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Aviso de cookies</h3>
+          <div>
+            <p>Informa que solo se usa almacenamiento esencial (sesión, carrito, preferencias). Desaparece al pulsar «Entendido» y no vuelve.</p>
+            <p><code>client/src/components/CookieNotice.tsx</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Contacto y enlaces legales en el pie</h3>
+          <div>
+            <p>Inicio y Acerca de muestran los enlaces a privacidad y términos, y los datos de contacto que estén cargados.</p>
+            <p><code>client/src/components/SiteFooterLinks.tsx</code>, datos en <code>client/src/lib/celosias-brand.ts</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Título en cada página</h3>
+          <div>
+            <p>La pestaña del navegador muestra el nombre de la página, por ejemplo «Mis pedidos · Celosías Larenses».</p>
+            <p><code>client/src/hooks/use-document-title.ts</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Página 404 propia</h3>
+          <div><p>En español y con el estilo del sitio.</p></div>
+        </li>
+        <li>
+          <h3>Sitemap y robots.txt reales</h3>
+          <div><p>Se generan solos con las páginas públicas y las tiendas activas. Bloquean cuenta, administración y API.</p></div>
+        </li>
+        <li>
+          <h3>Fotos más livianas</h3>
+          <div>
+            <p>Las fotos que se suben se guardan en WebP al 85 %, en vez de PNG o JPG al 92 %. Conservan la transparencia y siguen limitadas a 1024 px.</p>
+            <p><code>client/src/lib/square-image-crop.ts</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Errores visibles al recuperar la contraseña</h3>
+          <div>
+            <p>«Recuperar contraseña» y «Nueva contraseña» muestran el error debajo del campo («Las contraseñas no coinciden»), en lugar de un aviso que desaparecía.</p>
+            <p><code>client/src/pages/ForgotPassword.tsx</code>, <code>client/src/pages/ResetPassword.tsx</code></p>
+          </div>
+        </li>
+        <li>
+          <h3>Mensaje de gracias al comprar</h3>
+          <div><p>El aviso de compra exitosa ahora dice «¡Gracias por tu compra!», con el número de pedido y el enlace a «Mis pedidos».</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ELIMINADO -->
+    <section id="eliminado" aria-labelledby="eliminado-title">
+      <h2 id="eliminado-title">Eliminado</h2>
+      <p class="section-intro">Archivos y código que ya no se usaban o que se reemplazaron. Los archivos siguen en el historial de git.</p>
+      <table>
+        <thead><tr><th scope="col">Qué</th><th scope="col">Por qué</th><th scope="col" class="num">Peso</th></tr></thead>
+        <tbody>
+          <tr><td><code>client/public/Carro.png</code></td><td>Imagen de otro proyecto; nada la usaba.</td><td class="num">5,7 MB</td></tr>
+          <tr><td><code>client/public/Moto.png</code></td><td>Imagen de otro proyecto; nada la usaba.</td><td class="num">3,8 MB</td></tr>
+          <tr><td><code>client/public/Applia.apk</code></td><td>Instalador Android; no habrá app móvil.</td><td class="num">2,9 MB</td></tr>
+          <tr><td><code>client/public/Camioneta.png</code></td><td>Imagen de otro proyecto; nada la usaba.</td><td class="num">0,55 MB</td></tr>
+          <tr><td><code>client/public/sitemap.xml</code></td><td>Apuntaba a applia.com; lo reemplaza el sitemap generado.</td><td class="num">0,6 KB</td></tr>
+          <tr><td><code>client/public/robots.txt</code></td><td>Lo reemplaza el robots.txt generado.</td><td class="num">0,2 KB</td></tr>
+          <tr><td>Validación de stock anterior del carrito</td><td>Ignoraba las promociones; la reemplaza la misma cuenta del checkout.</td><td class="num">—</td></tr>
+          <tr><td>Dominio fijo <code>applia.com</code> en el SEO</td><td>No es el dominio de esta tienda.</td><td class="num">—</td></tr>
+        </tbody>
+        <tfoot><tr><td colspan="2">Total en archivos</td><td class="num">~13 MB</td></tr></tfoot>
+      </table>
+    </section>
+
+    <!-- PROBADO -->
+    <section id="probado" aria-labelledby="probado-title">
+      <h2 id="probado-title">Probado sin fallos</h2>
+      <p class="section-intro">Flujos que se recorrieron completos en el navegador y funcionaron como se esperaba.</p>
+      <ul class="feature-list">
+        <li><h3>Promociones</h3><div><p>Crear, editar, activar y desactivar, comprar y eliminar. Una promoción borrada desaparece del carrito del cliente.</p></div></li>
+        <li><h3>Métodos de pago</h3><div><p>Crear con datos extra, verlos en el checkout, editar y eliminar. Si se borra mientras un cliente compra, el pedido se rechaza.</p></div></li>
+        <li><h3>Materiales</h3><div><p>Crear, editar, personalizar un producto (quitar y agregar con precio) y comprarlo.</p></div></li>
+        <li><h3>Banners</h3><div><p>Crear con recorte, editar el enlace y la visibilidad por categoría, y eliminar.</p></div></li>
+        <li><h3>Personal</h3><div><p>Convertir a un cliente en empleado y volverlo a cliente. El empleado ve pedidos, pero no puede editar productos, personal ni métodos de pago.</p></div></li>
+        <li><h3>Entrega y moneda</h3><div><p>Desactivar y reactivar delivery; cambiar la moneda de la vitrina y volver a REF.</p></div></li>
+        <li><h3>Pedidos</h3><div><p>Compras con retiro y delivery, avance de estados, rechazo, devolución de stock y chat entre cliente y tienda.</p></div></li>
+        <li><h3>Sitio en celular</h3><div><p>Sin desbordes horizontales a 375 px en inicio, acerca de, páginas legales, tienda, login, registro y 404.</p></div></li>
+      </ul>
+    </section>
+
+    <!-- PENDIENTE -->
+    <section id="pendiente" aria-labelledby="pendiente-title">
+      <h2 id="pendiente-title">Pendiente</h2>
+      <p class="section-intro">Lo que falta para publicar. Los primeros dependen de datos o decisiones de la empresa.</p>
+      <ul class="todo">
+        <li class="urgent"><strong>Restaurar subcategorías de 130 productos</strong><p>Se necesita un respaldo o el Excel original, o reasignarlas a mano.</p></li>
+        <li class="urgent"><strong>Cargar los datos de contacto reales</strong><p>RIF, dirección comercial, teléfono y correo en <code>CELOSIAS_CONTACT</code>. Mientras estén vacíos no se muestran.</p></li>
+        <li class="urgent"><strong>Definir <code>PUBLIC_SITE_URL</code> en producción</strong><p>Con el dominio real; hoy el <code>.env</code> tiene localhost y el sitemap saldría con esa dirección.</p></li>
+        <li><strong>Revisión legal de privacidad y términos</strong><p>Son un borrador basado en lo que hace la app. Falta la política de cambios y devoluciones con sus plazos.</p></li>
+        <li><strong>Configurar el WhatsApp de la tienda</strong><p>Sin él, «Solicitar importación» se detiene con «WhatsApp no configurado».</p></li>
+        <li><strong>Decidir la moneda de la vitrina sin precio propio</strong><p>Si se elige Euro, los productos sin precio en euros muestran el monto en dólares con la etiqueta «Euro». Opciones: convertir con la tasa BCV o exigir precio en esa moneda.</p></li>
+        <li><strong>Revisar productos con materiales ya borrados</strong><p>Antes de la corrección, borrar un material no lo quitaba de los productos; pueden verse como «Item #N».</p></li>
+        <li><strong>Sin probar</strong><p>Stripe, PayPal y Cashea (necesitan credenciales), configuración de la tienda, estadísticas, simulación de ropa, chat entre sucursales y envío gratis desde un monto. Los pedidos de prueba #5 a #10 siguen en el historial.</p></li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer class="end">
+  Informe generado a partir de las pruebas de QA del 26 de noviembre de 2026. El detalle de seguimiento está en <code>docs/QA-pendientes.md</code>.
+</footer>
+
+<script>
+  const buttons = document.querySelectorAll(".filters button");
+  const fixes = document.querySelectorAll(".fix");
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const filter = btn.dataset.filter;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      fixes.forEach((fix) => { fix.hidden = filter !== "todos" && fix.dataset.cat !== filter; });
+    });
+  });
+</script>
+</body>
+</html>

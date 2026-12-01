@@ -26,7 +26,7 @@ function ShowcaseProductCardSkeleton() {
       )}
       aria-hidden
     >
-      <div className="relative bg-white dark:bg-background p-2 sm:p-3 pb-0">
+      <div className="relative bg-white dark:bg-card p-2 sm:p-3 pb-0">
         <Skeleton className="aspect-square sm:aspect-[5/4] w-full rounded-lg sm:rounded-xl" />
       </div>
       <div className="mt-2 sm:mt-3 flex flex-1 flex-col gap-2 border-t border-border/60 px-2.5 pb-3 pt-2 sm:px-3.5 sm:pb-4 sm:pt-3">
@@ -128,12 +128,12 @@ function ShowcaseProductCard({
         selected && "border-foreground/40 ring-2 ring-foreground/80 shadow-md",
       )}
     >
-      <div className="relative bg-white dark:bg-background p-2 sm:p-3 pb-0">
-        <div className="relative aspect-square sm:aspect-[5/4] overflow-hidden rounded-lg sm:rounded-xl bg-white dark:bg-background">
+      <div className="relative bg-white dark:bg-card p-2 sm:p-3 pb-0">
+        <div className="relative aspect-square sm:aspect-[5/4] overflow-hidden rounded-lg sm:rounded-xl bg-white">
           <StoreProductDualImage
             primaryUrl={imageUrl}
             secondaryUrl={secondaryImageUrl}
-            frameClassName="h-full w-full bg-white dark:bg-background"
+            frameClassName="h-full w-full bg-white"
             imgClassName="transition-transform duration-300 group-hover:scale-[1.02]"
             secondaryClassName="h-8 w-8 sm:h-10 sm:w-10"
             loading={imageLoading}

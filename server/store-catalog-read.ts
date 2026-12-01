@@ -6,12 +6,14 @@ import {
   setCachedStoreBySlug,
   setCachedStoreCatalogBundle,
   setCachedStoreProducts,
+  storeCatalogGeneration,
   type StoreCatalogBundle,
 } from "./store-catalog-cache";
 import type { Store, StoreProduct } from "@shared/store-schema";
 
-const inflightBundles = new Map<number, Promise<StoreCatalogBundle>>();
-const inflightProducts = new Map<number, Promise<StoreProduct[]>>();
+type Inflight<T> = { gen: number; promise: Promise<T> };
+const inflightBundles = new Map<number, Inflight<StoreCatalogBundle>>();
+const inflightProducts = new Map<number, Inflight<StoreProduct[]>>();
 const inflightStoreBySlug = new Map<string, Promise<Store | undefined>>();
 
 export async function getStoreBySlugCached(slug: string): Promise<Store | undefined> {
@@ -40,18 +42,19 @@ export async function listStoreProductsCached(storeId: number): Promise<StorePro
   const hit = getCachedStoreProducts(storeId);
   if (hit) return hit;
 
+  const gen = storeCatalogGeneration(storeId);
   const pending = inflightProducts.get(storeId);
-  if (pending) return pending;
+  if (pending && pending.gen === gen) return pending.promise;
 
   const load = (async () => {
     const products = await appliaStorage.listStoreProducts(storeId);
-    setCachedStoreProducts(storeId, products);
+    if (gen === storeCatalogGeneration(storeId)) setCachedStoreProducts(storeId, products);
     return products;
   })().finally(() => {
-    inflightProducts.delete(storeId);
+    if (inflightProducts.get(storeId)?.promise === load) inflightProducts.delete(storeId);
   });
 
-  inflightProducts.set(storeId, load);
+  inflightProducts.set(storeId, { gen, promise: load });
   return load;
 }
 
@@ -59,8 +62,9 @@ export async function getStoreCatalogBundleCached(storeId: number): Promise<Stor
   const hit = getCachedStoreCatalogBundle(storeId);
   if (hit) return hit;
 
+  const gen = storeCatalogGeneration(storeId);
   const pending = inflightBundles.get(storeId);
-  if (pending) return pending;
+  if (pending && pending.gen === gen) return pending.promise;
 
   const load = (async () => {
     const [products, categories, subcategories, promotions, banners, popups] = await Promise.all([
@@ -79,12 +83,12 @@ export async function getStoreCatalogBundleCached(storeId: number): Promise<Stor
       banners,
       popups,
     };
-    setCachedStoreCatalogBundle(storeId, bundle);
+    if (gen === storeCatalogGeneration(storeId)) setCachedStoreCatalogBundle(storeId, bundle);
     return bundle;
   })().finally(() => {
-    inflightBundles.delete(storeId);
+    if (inflightBundles.get(storeId)?.promise === load) inflightBundles.delete(storeId);
   });
 
-  inflightBundles.set(storeId, load);
+  inflightBundles.set(storeId, { gen, promise: load });
   return load;
 }

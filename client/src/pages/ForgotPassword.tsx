@@ -7,18 +7,22 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useNoIndex } from "@/hooks/use-no-index";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 export default function ForgotPassword() {
+  useDocumentTitle("Recuperar contraseña");
   useNoIndex();
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
@@ -34,12 +38,8 @@ export default function ForgotPassword() {
         title: "Revisa tu correo",
         description: (data as { message?: string }).message,
       });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "No se pudo continuar",
-        description: error instanceof Error ? error.message : "Error desconocido",
-      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error desconocido");
     } finally {
       setLoading(false);
     }
@@ -70,10 +70,20 @@ export default function ForgotPassword() {
                   id="forgot-email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError(null);
+                  }}
                   className="h-11 rounded-2xl"
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? "forgot-email-error" : undefined}
                   required
                 />
+                {error ? (
+                  <p id="forgot-email-error" role="alert" className="text-sm font-medium text-destructive">
+                    {error}
+                  </p>
+                ) : null}
               </div>
             )}
           </CardContent>

@@ -3,6 +3,8 @@ import { normalizeStoreProductStockFields } from "@shared/store-schema";
 import { appliaStorage } from "./storage-applia";
 
 export type StoreOrderStockImpactLine = { productId: number; quantity: number };
+/** Líneas de pedido o de carrito: solo importan producto/promoción y cantidad. */
+type StockLine = Pick<StoreOrderLineItem, "kind" | "productId" | "promotionId" | "quantity">;
 
 /**
  * Agrega cantidades de producto a descontar/devolver por las líneas del pedido.
@@ -10,7 +12,7 @@ export type StoreOrderStockImpactLine = { productId: number; quantity: number };
  */
 export async function buildStoreOrderStockImpact(
   storeId: number,
-  items: StoreOrderLineItem[],
+  items: StockLine[],
 ): Promise<StoreOrderStockImpactLine[]> {
   const qtyByProduct = new Map<number, number>();
 
@@ -47,6 +49,24 @@ export async function buildStoreOrderStockImpact(
   return [...qtyByProduct.entries()]
     .map(([productId, quantity]) => ({ productId, quantity }))
     .sort((a, b) => a.productId - b.productId);
+}
+
+/**
+ * Valida el stock del carrito o antes de crear el pedido (misma cuenta que commitStoreOrderStock),
+ * para no consumir el carrito ni crear un pedido que luego quede rechazado.
+ */
+export async function findStoreOrderStockShortage(
+  storeId: number,
+  items: StockLine[],
+): Promise<{ name: string; available: number } | null> {
+  const impact = await buildStoreOrderStockImpact(storeId, items);
+  for (const row of impact) {
+    const product = await appliaStorage.getStoreProduct(storeId, row.productId);
+    if (!product || product.hasStock !== true) continue;
+    const available = normalizeStoreProductStockFields({ hasStock: true, stock: product.stock }).stock;
+    if (available < Math.max(0, Math.trunc(row.quantity))) return { name: product.name, available };
+  }
+  return null;
 }
 
 async function applyStockImpact(

@@ -103,6 +103,8 @@ export function StoreCategoryFormDialog({
       return;
     }
 
+    // Al editar, sin el detalle cargado la lista está vacía: enviarla sacaría la categoría de todos sus productos.
+    const productsLoaded = categoryDetail?.id === category?.id;
     const productIds = selectedProducts.map((p) => p.id);
     const subcategoryNames = draftSubNames.map((n) => n.trim()).filter(Boolean);
     const payload = {
@@ -115,7 +117,10 @@ export function StoreCategoryFormDialog({
 
     try {
       if (isEdit && category) {
-        await updateMutation.mutateAsync({ categoryId: category.id, body: payload });
+        await updateMutation.mutateAsync({
+          categoryId: category.id,
+          body: productsLoaded ? payload : { ...payload, productIds: undefined },
+        });
         toast({ title: "Categoría actualizada" });
       } else {
         await createMutation.mutateAsync(payload);

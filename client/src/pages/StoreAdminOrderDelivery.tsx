@@ -12,6 +12,7 @@ import { StoreOrderDeliveryRouteMap } from "@/components/store/StoreOrderDeliver
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const PACK_STATUS_LABELS: Record<string, string> = {
   searching: "Buscando conductor",
@@ -26,6 +27,7 @@ function formatPrice(value: number) {
 }
 
 export default function StoreAdminOrderDelivery() {
+  useDocumentTitle("Delivery del pedido");
   const { user, isAuthenticated } = useAuth();
   const isAdmin = hasAdminRole(user);
   const [, params] = useRoute("/tienda/:slug/admin/ordenes/delivery/:orderId");

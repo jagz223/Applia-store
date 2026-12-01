@@ -105,6 +105,8 @@ import {
   type InsertStorePromotion,
   type UpdateStorePromotion,
   type StorePromotionLineItem,
+  withoutIngredientMaterial,
+  normalizeStoreProductCodigoKey,
 } from "@shared/store-schema";
 import type {
   StoreShowcaseAdItem,
@@ -4736,6 +4738,15 @@ class FirestoreStorageImpl implements IStorage {
     if (!this.db) throw new Error("Firestore no configurado");
     const existing = await this.getIngredientMaterial(id);
     if (!existing) throw new Error("INGREDIENT_MATERIAL_NOT_FOUND");
+    // Quitarlo antes de los productos que lo usan (adicionales/quitables son subconjunto de la base).
+    const users = await this.db
+      .collection(FIRESTORE_COLLECTIONS.STORE_PRODUCTS)
+      .where("ingredientMaterialIds", "array-contains", id)
+      .get();
+    for (const doc of users.docs) {
+      const product = this.mapStoreProductDoc(doc.id, doc.data());
+      if (product) await this.updateStoreProduct(product.storeId, product.id, withoutIngredientMaterial(product, id));
+    }
     await this.db.collection(FIRESTORE_COLLECTIONS.INGREDIENTS_MATERIALS).doc(String(id)).delete();
     invalidateIngredientsMaterialsCountCache();
   }
@@ -4889,9 +4900,10 @@ class FirestoreStorageImpl implements IStorage {
       const doc = snap.docs[0]!;
       return this.mapStoreProductDoc(doc.id, doc.data());
     }
-    // Fallback: productos antiguos pueden no tener índice compuesto; buscar en memoria.
+    // Fallback en memoria: productos sin índice compuesto y comparación sin distinguir mayúsculas.
+    const norm = normalizeStoreProductCodigoKey(key);
     const all = await this.listStoreProducts(storeId);
-    return all.find((p) => (p.codigo ?? "").trim() === key);
+    return all.find((p) => normalizeStoreProductCodigoKey(p.codigo) === norm);
   }
 
   async createStoreProduct(storeId: number, input: InsertStoreProduct): Promise<StoreProduct> {

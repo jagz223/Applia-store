@@ -163,6 +163,13 @@ export function snapCartItemsToBoxSize(
   });
 }
 
+export function storeStockShortageMessage(shortage: { name: string; available: number }): string {
+  if (shortage.available === 1) return `Solo queda 1 disponible de «${shortage.name}».`;
+  return shortage.available > 0
+    ? `Solo quedan ${shortage.available} disponibles de «${shortage.name}».`
+    : `No hay stock de «${shortage.name}».`;
+}
+
 export function setCartItemQuantity(items: StoreCartItem[], patch: UpdateStoreCartItem): StoreCartItem[] {
   if (patch.kind === "promotion") {
     const key = patch.lineKey?.trim() || `m:${patch.promotionId}`;

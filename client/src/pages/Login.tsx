@@ -15,6 +15,7 @@ import { isGuest } from "@/lib/auth-utils";
 import { AlreadyAuthenticatedView } from "@/components/AlreadyAuthenticatedView";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { cn } from "@/lib/utils";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -27,6 +28,7 @@ const fieldClass =
   "h-11 rounded-2xl border-border/80 bg-muted/40 px-4 shadow-none focus-visible:ring-secondary dark:focus-visible:ring-primary";
 
 export default function Login() {
+  useDocumentTitle("Iniciar sesión");
   useNoIndex();
   const [showPassword, setShowPassword] = useState(false);
   const [, setLocation] = useLocation();
@@ -127,7 +129,7 @@ export default function Login() {
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="andres.rivas@email.com"
+                        placeholder="Correo electrónico"
                         className={fieldClass}
                         autoComplete="email"
                         {...field}
@@ -148,7 +150,7 @@ export default function Login() {
                       <div className="relative">
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
+                          placeholder="Contraseña"
                           className={cn(fieldClass, "pr-11")}
                           autoComplete="current-password"
                           {...field}

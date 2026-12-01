@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import qrAppliaUrl from "@/assets/images/applia_qr.png";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const BANK_ACCOUNT_NUMBER = "7700896747";
 
@@ -42,6 +43,7 @@ type StoreBySlugResponse = {
 };
 
 export default function StoreSubscriptionPayment() {
+  useDocumentTitle("Pago de suscripción");
   const [, params] = useRoute("/tienda/:slug/pago");
   const slug = params?.slug ?? "";
   const [, setLocation] = useLocation();

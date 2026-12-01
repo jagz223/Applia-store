@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import {
   useCreateStoreCategory,
@@ -40,6 +40,7 @@ export function StoreProductCategoryPicker({
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState(false);
 
   const selectedIds = useMemo(() => new Set(selected.map((s) => s.id)), [selected]);
@@ -125,7 +126,7 @@ export function StoreProductCategoryPicker({
           }}
         >
           <PopoverAnchor asChild>
-            <div className="relative min-w-0 flex-1">
+            <div ref={anchorRef} className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
@@ -156,6 +157,10 @@ export function StoreProductCategoryPicker({
             align="start"
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
+            // El clic en el buscador abre la lista por foco; no debe contar como "clic afuera" y cerrarla.
+            onInteractOutside={(e) => {
+              if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();
+            }}
           >
             <Command shouldFilter={false}>
               <CommandList className="max-h-56">

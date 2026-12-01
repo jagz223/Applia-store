@@ -152,8 +152,17 @@
   * {
     @apply border-border;
   }
+  /* Autocompletado del navegador: evita el fondo celeste con texto oscuro en modo oscuro. */
+  .dark input:-webkit-autofill,
+  .dark input:-webkit-autofill:hover,
+  .dark input:-webkit-autofill:focus {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+    transition: background-color 9999s ease-out 0s;
+  }
   body {
-    @apply bg-background text-foreground antialiased selection:bg-secondary/20 selection:text-foreground;
+    @apply bg-background text-foreground antialiased selection:bg-secondary/20 selection:text-foreground dark:selection:bg-foreground/25;
     font-family: "Plus Jakarta Sans", system-ui, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }

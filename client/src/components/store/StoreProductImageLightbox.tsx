@@ -50,8 +50,8 @@ export function StoreProductImageLightbox({
           secondaryUrl={canSwap ? thumb : null}
           alt={title}
           loading="eager"
-          frameClassName="aspect-square w-full max-h-[min(85vh,40rem)] rounded-xl sm:rounded-2xl"
-          secondaryClassName="!bottom-3 !right-3 h-16 w-16 sm:h-20 sm:w-20 border-[3px]"
+          frameClassName="aspect-square w-full max-h-[min(85vh,40rem)] rounded-xl bg-white sm:rounded-2xl"
+          secondaryClassName="!bottom-3 !right-3 h-16 w-16 sm:h-20 sm:w-20 border-[3px] bg-white"
           onSecondaryClick={canSwap ? () => setSwapped((v) => !v) : undefined}
         />
         {canSwap ? (

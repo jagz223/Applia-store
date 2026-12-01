@@ -132,6 +132,8 @@ export type StoreProductsPageFilters = {
   priceIvaMax?: number | null;
   /** true = solo import; false = solo retail; undefined/null = todos */
   isToImport?: boolean | null;
+  /** true = con imagen; false = sin imagen; undefined/null = todos */
+  hasImage?: boolean | null;
 };
 
 export function useStoreProductsPage(
@@ -171,6 +173,7 @@ export function useStoreProductsPage(
       : null;
   const isToImport =
     normalized.isToImport === true ? true : normalized.isToImport === false ? false : null;
+  const hasImage = typeof normalized.hasImage === "boolean" ? normalized.hasImage : null;
 
   return useQuery({
     queryKey: [
@@ -187,6 +190,7 @@ export function useStoreProductsPage(
       priceIvaMin,
       priceIvaMax,
       isToImport,
+      hasImage,
     ],
     queryFn: async (): Promise<StoreAdminListPage<StoreProductSummary>> => {
       const params = new URLSearchParams({
@@ -202,6 +206,7 @@ export function useStoreProductsPage(
       if (priceIvaMin != null) params.set("priceIvaMin", String(priceIvaMin));
       if (priceIvaMax != null) params.set("priceIvaMax", String(priceIvaMax));
       if (isToImport != null) params.set("isToImport", String(isToImport));
+      if (hasImage != null) params.set("hasImage", String(hasImage));
       const res = await fetch(`/api/stores/${storeId}/products?${params}`, {
         headers: authHeaders(),
       });

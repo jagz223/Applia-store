@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { ingredientMaterialKey } from "@shared/store-slug";
 import { INGREDIENTS_MATERIALS_PAGE_SIZE } from "@shared/store-schema";
@@ -40,6 +40,7 @@ export function IngredientMaterialPicker({
   const catalogItemCopy = getStoreCatalogItemCopy();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
@@ -116,7 +117,7 @@ export function IngredientMaterialPicker({
       <div className="flex gap-2">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverAnchor asChild>
-            <div className="relative min-w-0 flex-1">
+            <div ref={anchorRef} className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
@@ -147,6 +148,10 @@ export function IngredientMaterialPicker({
             align="start"
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
+            // El clic en el buscador abre la lista por foco; no debe contar como "clic afuera" y cerrarla.
+            onInteractOutside={(e) => {
+              if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();
+            }}
           >
             <Command shouldFilter={false}>
               <CommandList className="max-h-[240px] overflow-y-auto">

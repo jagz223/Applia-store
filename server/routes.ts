@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import type { Server } from "http";
+import { registerImageProxyRoutes } from "./image-proxy";
 import { z } from "zod";
 import { hasAdminPrivileges, isFullAdmin } from "@shared/roles";
 import { api } from "@shared/routes";
@@ -73,6 +74,7 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   registerSeoRoutes(app);
+  registerImageProxyRoutes(app);
 
   // VehiclesDB (open catalogue) - marcas/modelos globales.
   // Usamos un proxy desde el backend para evitar CORS y para cachear la carga del catálogo.

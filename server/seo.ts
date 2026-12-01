@@ -1,35 +1,23 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
+import { appliaStorage } from "./storage-applia";
 
-/** Dominio canónico (sitemap / robots / TWA). Apex sin www (coincide con Play + bubblewrap). Sobrescribible con PUBLIC_SITE_URL. */
-const CANONICAL_SITE_ORIGIN = "https://applia.com";
-
-/** Entradas del sitemap: sin /login ni /register (no suelen indexarse). */
+/** Páginas públicas del sitemap; las vitrinas de tiendas activas se agregan al pedirlo. */
 const SITEMAP_ENTRIES: readonly { path: string; changefreq: string; priority: string }[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
-  { path: "/explore", changefreq: "daily", priority: "0.9" },
-  { path: "/categories", changefreq: "weekly", priority: "0.9" },
-  { path: "/become-pro", changefreq: "monthly", priority: "0.5" },
+  { path: "/acerca-de", changefreq: "monthly", priority: "0.6" },
+  { path: "/privacidad", changefreq: "yearly", priority: "0.3" },
+  { path: "/terminos", changefreq: "yearly", priority: "0.3" },
 ];
 
 /**
  * Origen canónico del sitio (sin barra final).
- * - Definí PUBLIC_SITE_URL si usás otro dominio o staging (p. ej. https://xxx.onrender.com).
- * - En producción sin env, se usa CANONICAL_SITE_ORIGIN (https://applia.com).
- * - En desarrollo: RENDER_EXTERNAL_URL si existe, si no localhost.
+ * - PUBLIC_SITE_URL si está definido (recomendado en producción).
+ * - Si no, el dominio con el que llegó la petición (trust proxy activo → protocolo real).
  */
-function getPublicOrigin(): string {
+function getPublicOrigin(req: Request): string {
   const explicit = process.env.PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, "");
-
-  if (process.env.NODE_ENV === "production") {
-    return CANONICAL_SITE_ORIGIN;
-  }
-
-  const render = process.env.RENDER_EXTERNAL_URL?.trim();
-  if (render) return render.replace(/\/$/, "");
-
-  const port = process.env.PORT || "5000";
-  return `http://localhost:${port}`;
+  return `${req.protocol}://${req.get("host")}`;
 }
 
 function escapeXml(s: string): string {
@@ -92,9 +80,14 @@ export function registerAssetLinksRoute(app: Express): void {
 export function registerSeoRoutes(app: Express): void {
   registerAssetLinksRoute(app);
 
-  app.get("/sitemap.xml", (_req, res) => {
-    const base = getPublicOrigin();
-    const body = SITEMAP_ENTRIES.map(({ path, changefreq, priority }) => {
+  app.get("/sitemap.xml", async (req, res) => {
+    const base = getPublicOrigin(req);
+    const stores = await appliaStorage.listActiveStores({ limit: 200 }).catch(() => []);
+    const entries = [
+      ...SITEMAP_ENTRIES,
+      ...stores.map((s) => ({ path: `/tienda/${encodeURIComponent(s.slug)}`, changefreq: "daily", priority: "0.9" })),
+    ];
+    const body = entries.map(({ path, changefreq, priority }) => {
       const loc = path === "/" ? base : `${base}${path}`;
       return `  <url>
     <loc>${escapeXml(loc)}</loc>
@@ -112,15 +105,22 @@ ${body}
     res.send(xml);
   });
 
-  app.get("/robots.txt", (_req, res) => {
-    const base = getPublicOrigin();
+  app.get("/robots.txt", (req, res) => {
+    const base = getPublicOrigin(req);
     res.type("text/plain; charset=utf-8");
     res.send(`User-agent: *
 Allow: /
 
-# Bloqueamos el rastreo de páginas de autenticación (no aportan SEO)
+# Páginas de cuenta, administración y API: no aportan SEO
 Disallow: /login
 Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /settings
+Disallow: /notifications
+Disallow: /pedidos-tienda
+Disallow: /tienda/*/admin
+Disallow: /api/
 
 # Indicamos la ruta de tu sitemap oficial
 Sitemap: ${base}/sitemap.xml

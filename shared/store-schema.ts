@@ -826,6 +826,18 @@ export function normalizePositiveIntIdList(value: unknown): number[] {
   return out;
 }
 
+/** Patch para quitar un material borrado de un producto (base, quitables y adicionales). */
+export function withoutIngredientMaterial(
+  product: Pick<StoreProduct, "ingredientMaterialIds" | "removableIngredientMaterialIds" | "ingredientAdditionals">,
+  materialId: number,
+) {
+  return {
+    ingredientMaterialIds: product.ingredientMaterialIds.filter((id) => id !== materialId),
+    removableIngredientMaterialIds: product.removableIngredientMaterialIds.filter((id) => id !== materialId),
+    ingredientAdditionals: product.ingredientAdditionals.filter((a) => a.ingredientMaterialId !== materialId),
+  };
+}
+
 /**
  * Normaliza y valida relaciones entre ingredientes base, removibles y adicionales.
  * Los removibles y adicionales deben pertenecer a la lista base; los adicionales no
@@ -852,6 +864,11 @@ export function normalizeStoreProductIngredientOptions(input: {
     (item) => base.has(item.ingredientMaterialId) && !removable.has(item.ingredientMaterialId),
   );
   return { ingredientMaterialIds, removableIngredientMaterialIds, ingredientAdditionals };
+}
+
+/** Clave para comparar códigos de producto: "JAL", " jal " y "Jal" son el mismo código. */
+export function normalizeStoreProductCodigoKey(codigo: string | null | undefined): string {
+  return (codigo ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
 }
 
 export const insertStoreProductSchema = z.object({

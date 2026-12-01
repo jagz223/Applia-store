@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { storeAdminFieldClass, storeAdminSectionCardClass } from "@/components/store/store-admin-ui";
 import { cn } from "@/lib/utils";
 import { getStoreCatalogItemCopy, isStoreBoxSizeEnabled } from "@/lib/store-runtime-flags";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const PRODUCT_IMPORT_OPTIONAL_FIELDS_VISIBLE = PRODUCT_IMPORT_OPTIONAL_FIELDS.filter(
   (field) => field !== "boxSize" || isStoreBoxSizeEnabled(),
@@ -73,6 +74,7 @@ function newOptionalRow(): OptionalRow {
 }
 
 export default function StoreProductImportPage() {
+  useDocumentTitle("Importar productos");
   const [, params] = useRoute("/tienda/:slug/admin/productos/importar");
   const slug = params?.slug ?? "";
   const { user, isAuthenticated } = useAuth();

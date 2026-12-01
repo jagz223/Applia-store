@@ -124,10 +124,11 @@ export type StoreBySlugResponse = {
 };
 
 export function useStoreBySlug(slug: string, enabled = true) {
-  const { isAuthenticated } = useAuth();
+  const { user } = useAuth();
 
   return useQuery({
-    queryKey: ["/api/stores", slug],
+    // El usuario va en la key: la respuesta trae permisos (canManageStore) y no debe reusarse tras login.
+    queryKey: ["/api/stores", slug, user?.id ?? null],
     queryFn: async (): Promise<StoreBySlugResponse> => {
       const token = localStorage.getItem("token");
       const res = await fetch(`/api/stores/${encodeURIComponent(slug)}`, {

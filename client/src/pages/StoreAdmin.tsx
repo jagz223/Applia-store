@@ -37,6 +37,7 @@ import type { StoreBranch, StoreDeliveryFares, StoreLocation } from "@shared/sto
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { hasAdminRole } from "@/lib/auth-utils";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 function sectionPanel(
   section: StoreAdminSectionId,
@@ -175,6 +176,7 @@ function sectionPanel(
 }
 
 export default function StoreAdmin() {
+  useDocumentTitle("Administración");
   const { user, isAuthenticated } = useAuth();
   const isAdmin = hasAdminRole(user);
   const [, params] = useRoute("/tienda/:slug/admin/:section?");

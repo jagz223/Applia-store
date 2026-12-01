@@ -430,6 +430,7 @@ export function StoreProductPhotosPicker({
           else setCropOpen(true);
         }}
         imageSrc={cropSrc}
+        fallbackImageSrc={pendingOriginalDraft?.previewUrl ?? drafts[editingIndex]?.previewUrl ?? null}
         fileName={cropFileName}
         fileMimeType={cropMimeType}
         aspectRatio={PRODUCT_ASPECT_RATIO}

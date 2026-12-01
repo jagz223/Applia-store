@@ -22,6 +22,7 @@ import { ThemeAppearanceCard } from "@/components/ThemeAppearanceCard";
 import { SettingsChangePasswordCard } from "@/components/settings/SettingsChangePasswordCard";
 import { cn } from "@/lib/utils";
 import { getPrimaryStoreVitrinaHref, usePrimaryStore } from "@/hooks/use-primary-store";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const profileSchema = z.object({
   email: z.string().email("Correo inválido").optional().or(z.literal("")),
@@ -45,6 +46,7 @@ const panelClass =
   "rounded-[1.5rem] border border-border/70 bg-card/90 p-5 shadow-sm backdrop-blur-sm sm:p-6";
 
 export default function Settings() {
+  useDocumentTitle("Configuración");
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();

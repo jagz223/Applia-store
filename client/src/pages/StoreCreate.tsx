@@ -26,6 +26,7 @@ import {
   getPrimaryStoreVitrinaHref,
   PRIMARY_STORE_QUERY_KEY,
 } from "@/hooks/use-primary-store";
+import { useDocumentTitle } from "@/hooks/use-document-title";
 
 const createStoreFormSchema = z.object({
   name: storeNameSchema,
@@ -34,6 +35,7 @@ const createStoreFormSchema = z.object({
 type CreateStoreForm = z.infer<typeof createStoreFormSchema>;
 
 export default function StoreCreate() {
+  useDocumentTitle("Crear tienda");
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = hasAdminRole(user);
   const [, setLocation] = useLocation();

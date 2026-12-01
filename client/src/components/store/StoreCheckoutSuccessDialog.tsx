@@ -32,7 +32,7 @@ export function StoreCheckoutSuccessDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-            ¡Compra registrada!
+            ¡Gracias por tu compra!
           </DialogTitle>
           <DialogDescription>
             {orderId != null
