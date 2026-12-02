@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, Redirect, useRoute } from "wouter";
+import NotFound from "@/pages/not-found";
 import { AlertCircle, ArrowLeft, FileSpreadsheet, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import {
   PRODUCT_IMPORT_CSV_DELIMITER_LABELS,
@@ -77,9 +78,9 @@ export default function StoreProductImportPage() {
   useDocumentTitle("Importar productos");
   const [, params] = useRoute("/tienda/:slug/admin/productos/importar");
   const slug = params?.slug ?? "";
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = hasAdminRole(user);
-  const { data, isLoading } = useStoreBySlug(slug, isAuthenticated && Boolean(slug));
+  const { data, isLoading, error } = useStoreBySlug(slug, isAuthenticated && Boolean(slug));
   const canManage = Boolean(data?.canManageStore ?? (data?.isOwner || isAdmin));
   const storeId = data?.store?.id ?? 0;
   const queryClient = useQueryClient();
@@ -193,24 +194,20 @@ export default function StoreProductImportPage() {
     }
   };
 
-  if (!isAuthenticated) {
+  if (authLoading) {
     return (
-      <div className="container max-w-lg py-16 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Acceso restringido</CardTitle>
-            <CardDescription>Inicia sesión para importar productos.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <Link href={`/login?next=/tienda/${encodeURIComponent(slug)}/admin/productos/importar`}>
-                Iniciar sesión
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="py-20 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect to={`/login?next=/tienda/${encodeURIComponent(slug)}/admin/productos/importar`} replace />;
+  }
+
+  if (error) {
+    return <NotFound />;
   }
 
   if (isLoading || !data?.store) {
@@ -222,21 +219,7 @@ export default function StoreProductImportPage() {
   }
 
   if (!canManage) {
-    return (
-      <div className="container max-w-lg py-16 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sin permiso</CardTitle>
-            <CardDescription>No puedes importar productos en esta tienda.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline">
-              <Link href={productsHref}>Volver a productos</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <NotFound />;
   }
 
   return (

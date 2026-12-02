@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Link, useLocation, useRoute } from "wouter";
+import { Link, Redirect, useLocation, useRoute } from "wouter";
+import NotFound from "@/pages/not-found";
 import { Loader2, Lock } from "lucide-react";
 import {
   STORE_ADMIN_SECTIONS,
@@ -177,7 +178,7 @@ function sectionPanel(
 
 export default function StoreAdmin() {
   useDocumentTitle("Administración");
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = hasAdminRole(user);
   const [, params] = useRoute("/tienda/:slug/admin/:section?");
   const slug = params?.slug ?? "";
@@ -241,25 +242,7 @@ export default function StoreAdmin() {
   const redirectingToPrimary =
     isAdmin && Boolean(primaryStore?.slug) && Boolean(slug) && slug !== primaryStore!.slug;
 
-  if (!isAuthenticated) {
-    return (
-      <div className="container max-w-md py-16 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Acceso restringido</CardTitle>
-            <CardDescription>Inicia sesión para administrar la tienda.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <Link href={`/login?next=/tienda/${encodeURIComponent(slug)}/admin`}>Iniciar sesión</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (isLoading || redirectingToPrimary || (!sectionParam && slug)) {
+  if (authLoading) {
     return (
       <div className="py-20 flex justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -267,41 +250,27 @@ export default function StoreAdmin() {
     );
   }
 
-  if (error || !data?.store) {
+  if (!isAuthenticated) {
+    return <Redirect to={`/login?next=/tienda/${encodeURIComponent(slug)}/admin`} replace />;
+  }
+
+  if (isLoading || redirectingToPrimary || (!sectionParam && slug && !error)) {
     return (
-      <div className="container max-w-md py-16 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>No se pudo abrir el panel</CardTitle>
-            <CardDescription>{(error as Error | undefined)?.message ?? "Tienda no encontrada."}</CardDescription>
-          </CardHeader>
-        </Card>
+      <div className="py-20 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
+  }
+
+  if (error || !data?.store || (sectionParam && !STORE_ADMIN_SECTIONS.some((s) => s.path === sectionParam || s.id === sectionParam))) {
+    return <NotFound />;
   }
 
   const { store, isOwner, canManageStore, canManageStaff, canFilterOrdersByBranch, isEmployee, employeeBranchId } = data;
   const canManage = Boolean(canManageStore ?? (isOwner || isAdmin));
 
   if (!canManage) {
-    return (
-      <div className="container max-w-md py-16 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lock className="h-5 w-5" />
-              Acceso restringido
-            </CardTitle>
-            <CardDescription>No tienes permiso para administrar esta tienda.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" asChild>
-              <Link href={`/tienda/${encodeURIComponent(slug)}`}>Volver a la tienda</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <NotFound />;
   }
 
   return (

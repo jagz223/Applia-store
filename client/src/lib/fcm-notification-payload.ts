@@ -42,8 +42,8 @@ export async function showSystemNotification(parsed: ParsedFcmNotification): Pro
 
   const options: NotificationOptions = {
     body: parsed.body,
-    icon: "/applia-logo-new.png",
-    badge: "/applia-logo-new.png",
+    icon: "/celosias-icon-192.png",
+    badge: "/celosias-icon-192.png",
     tag: parsed.tag,
     data: { url: parsed.url },
     ...(parsed.isPanic

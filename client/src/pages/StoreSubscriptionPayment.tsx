@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useRoute } from "wouter";
+import { Link, Redirect, useLocation, useRoute } from "wouter";
+import NotFound from "@/pages/not-found";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { ArrowLeft, CalendarIcon, Check, Copy, Loader2 } from "lucide-react";
@@ -47,7 +48,7 @@ export default function StoreSubscriptionPayment() {
   const [, params] = useRoute("/tienda/:slug/pago");
   const slug = params?.slug ?? "";
   const [, setLocation] = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -128,19 +129,16 @@ export default function StoreSubscriptionPayment() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (!isAuthenticated) {
+  if (authLoading) {
     return (
-      <div className="container max-w-xl py-12 px-4">
-        <Card>
-          <CardContent className="pt-6 text-center space-y-4">
-            <p className="text-muted-foreground">Inicia sesión para pagar la mensualidad de tu tienda.</p>
-            <Button asChild>
-              <Link href={`/login?next=/tienda/${encodeURIComponent(slug)}/pago`}>Iniciar sesión</Link>
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="container py-16 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect to={`/login?next=/tienda/${encodeURIComponent(slug)}/pago`} replace />;
   }
 
   if (storeLoading) {
@@ -152,18 +150,7 @@ export default function StoreSubscriptionPayment() {
   }
 
   if (!store || !isOwner) {
-    return (
-      <div className="container max-w-xl py-12 px-4">
-        <Card>
-          <CardContent className="pt-6 text-center space-y-4">
-            <p className="text-muted-foreground">Solo el dueño de la tienda puede registrar el pago aquí.</p>
-            <Button asChild variant="outline">
-              <Link href={`/tienda/${encodeURIComponent(slug)}`}>Volver a la tienda</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <NotFound />;
   }
 
   if (visibilityActive) {

@@ -28,6 +28,15 @@ const app = express();
 const httpServer = createServer(app);
 
 app.set("trust proxy", 1);
+// URL con %-encoding inválido: evita el 500 de decodeURIComponent más abajo.
+app.use((req, res, next) => {
+  try {
+    decodeURIComponent(req.path);
+    next();
+  } catch {
+    res.status(400).type("text/plain").send("URL inválida");
+  }
+});
 app.use(
   helmet({
     contentSecurityPolicy: false,

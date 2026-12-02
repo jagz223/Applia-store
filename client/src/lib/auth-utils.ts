@@ -112,3 +112,9 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
     window.location.href = "/login";
   }, 500);
 }
+
+/** Destino `?next=` de /login: solo rutas internas (evita open redirect). */
+export function getSafeNextPath(search: string): string | null {
+  const raw = new URLSearchParams(search).get("next");
+  return raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("\\") ? raw : null;
+}

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
+import { getSafeNextPath } from "@/lib/auth-utils";
 import { isGuest } from "@/lib/auth-utils";
 import { AlreadyAuthenticatedView } from "@/components/AlreadyAuthenticatedView";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
@@ -53,7 +54,7 @@ export default function Login() {
           title: "Bienvenido",
           description: `Hola ${fullName}, has iniciado sesión correctamente`,
         });
-        const redirect = sessionStorage.getItem("postLoginRedirect");
+        const redirect = sessionStorage.getItem("postLoginRedirect") ?? getSafeNextPath(window.location.search);
         if (redirect) {
           sessionStorage.removeItem("postLoginRedirect");
           setLocation(redirect);
@@ -205,10 +206,10 @@ export default function Login() {
               </div>
               <SocialAuthButtons
                 onSuccess={(result) => {
-                  const redirect = sessionStorage.getItem("postLoginRedirect");
+                  const redirect = sessionStorage.getItem("postLoginRedirect") ?? getSafeNextPath(window.location.search);
                   toast({
                     title: "Bienvenido",
-                    description: `Hola ${String(result.user.name ?? "").trim() || "Usuario"}`,
+                    description: `Hola ${String((result.user as { name?: string }).name ?? "").trim() || "Usuario"}`,
                   });
                   if (redirect) {
                     sessionStorage.removeItem("postLoginRedirect");

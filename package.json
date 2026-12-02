@@ -12,8 +12,9 @@
     "db:push": "drizzle-kit push",
     "seed:firestore": "cross-env NODE_OPTIONS=--use-system-ca tsx script/seed-firestore.ts",
     "seed:roles": "cross-env NODE_OPTIONS=--use-system-ca tsx script/seed-roles.ts",
+    "seed:professions": "cross-env NODE_OPTIONS=--use-system-ca tsx script/seed-professions.ts",
     "seed:users": "cross-env NODE_OPTIONS=--use-system-ca tsx script/seed-users.ts",
-    "seed": "npm run seed:firestore && npm run seed:roles && npm run seed:users",
+    "seed": "npm run seed:firestore && npm run seed:roles && npm run seed:users && npm run seed:professions",
     "prod": "npm run build && npm run start"
   },
   "dependencies": {

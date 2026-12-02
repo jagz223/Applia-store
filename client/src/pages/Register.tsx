@@ -8,6 +8,8 @@ import { Eye, EyeOff, UserPlus, Loader2, ArrowRight } from "lucide-react";
 import { CELOSIAS_LEGAL_NAME, CELOSIAS_LOGO_SRC } from "@/lib/celosias-brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ProfessionCombobox } from "@/components/ProfessionCombobox";
+import { useProfessions } from "@/hooks/use-professions";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -34,6 +36,7 @@ const registerSchema = z
     password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
     confirmPassword: z.string(),
     role: z.literal("client"),
+    professionId: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
@@ -53,6 +56,8 @@ export default function Register() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user, isLoading: authLoading, setUser } = useAuth();
+  const { data: professionData } = useProfessions();
+  const professionEnabled = professionData?.enabled === true;
 
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -64,16 +69,21 @@ export default function Register() {
       password: "",
       confirmPassword: "",
       role: "client",
+      professionId: "",
     },
   });
 
   const onSubmit = async (data: RegisterForm) => {
+    if (professionEnabled && !data.professionId) {
+      form.setError("professionId", { type: "manual", message: "Selecciona tu profesión" });
+      return;
+    }
     setIsLoading(true);
     try {
       const response = await fetch(api.auth.register.path, {
         method: api.auth.register.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(professionEnabled ? data : { ...data, professionId: undefined }),
       });
 
       const text = await response.text();
@@ -242,6 +252,25 @@ export default function Register() {
                   </FormItem>
                 )}
               />
+
+              {professionEnabled ? (
+                <FormField
+                  control={form.control}
+                  name="professionId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-foreground">Profesión</FormLabel>
+                      <ProfessionCombobox
+                        professions={professionData?.professions ?? []}
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        className={fieldClass}
+                      />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
 
               <FormField
                 control={form.control}

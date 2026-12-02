@@ -19,6 +19,7 @@ import {
 import { getIO } from "./socket";
 import { notificationService } from "./services/notification.service";
 import { verifyFirebaseToken } from "./firebase-admin";
+import { resolveRegistrationProfession } from "./professions";
 import {
   buildPasswordResetEmail,
   buildRegistrationSecurityEmail,
@@ -66,6 +67,7 @@ const registerSchema = z.object({
   lastName: z.string().min(2, "El apellido debe tener al menos 2 caracteres"),
   phone: z.string().min(1, "El teléfono es obligatorio").transform((s) => normalizePhone(s)),
   role: z.enum(PUBLIC_REGISTER_ROLES).default("client"),
+  professionId: z.string().trim().max(64).optional(),
   avatar: z
     .string()
     .url("La URL de la imagen debe ser válida")
@@ -243,6 +245,8 @@ export async function registerAuthRoutes(
         return res.status(409).json({ message: DUPLICATE_PHONE_MESSAGE, field: "phone" });
       }
 
+      const profession = await resolveRegistrationProfession(data.professionId);
+
       const hashedPassword = await bcrypt.hash(data.password, 10);
 
       const user = (await appliaStorage.createUser({
@@ -258,6 +262,7 @@ export async function registerAuthRoutes(
         authProviders: ["password"],
         ...(data.avatar?.trim() ? { avatar: data.avatar.trim() } : {}),
       })) as any;
+      if (profession) await appliaStorage.updateUser(user.id, profession as any);
 
       const token = generateToken({
         id: user.id,
@@ -292,6 +297,11 @@ export async function registerAuthRoutes(
         });
       }
       
+      const statusCode = (error as { statusCode?: number })?.statusCode;
+      if (statusCode === 400 && error instanceof Error) {
+        return res.status(400).json({ message: error.message, field: "professionId" });
+      }
+
       // Usuario duplicado (carrera entre comprobación y createUser, u otro storage)
       if (error instanceof Error) {
         if (error.message.includes("teléfono")) {

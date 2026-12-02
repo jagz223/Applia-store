@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
+import NotFound from "@/pages/not-found";
 import { ArrowLeft, Loader2, Store } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -112,39 +113,11 @@ export default function StoreCreate() {
   }
 
   if (!isAuthenticated) {
-    return (
-      <div className="container max-w-lg py-12 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Crear tienda</CardTitle>
-            <CardDescription>Inicia sesión como administrador para crear la tienda.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild className="w-full">
-              <Link href="/login?next=/tienda/crear">Iniciar sesión</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <Redirect to="/login?next=/tienda/crear" replace />;
   }
 
   if (!isAdmin) {
-    return (
-      <div className="container max-w-lg py-12 px-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Acceso restringido</CardTitle>
-            <CardDescription>Solo un administrador puede crear la tienda.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" asChild className="w-full">
-              <Link href="/">Volver al inicio</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <NotFound />;
   }
 
   return (

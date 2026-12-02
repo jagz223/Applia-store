@@ -1,4 +1,5 @@
-import { Link, useRoute } from "wouter";
+import { Link, Redirect, useRoute } from "wouter";
+import NotFound from "@/pages/not-found";
 import { ArrowLeft, Loader2, Phone, Truck, User } from "lucide-react";
 import { STORE_ORDER_STATUS_LABELS } from "@shared/store-order-schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -28,7 +29,7 @@ function formatPrice(value: number) {
 
 export default function StoreAdminOrderDelivery() {
   useDocumentTitle("Delivery del pedido");
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isAdmin = hasAdminRole(user);
   const [, params] = useRoute("/tienda/:slug/admin/ordenes/delivery/:orderId");
   const slug = params?.slug ?? "";
@@ -47,12 +48,16 @@ export default function StoreAdminOrderDelivery() {
     Boolean(canManage && orderId > 0),
   );
 
-  if (!isAuthenticated) {
+  if (authLoading) {
     return (
-      <div className="container max-w-md py-16 px-4">
-        <p className="text-sm text-muted-foreground">Inicia sesión para ver el delivery.</p>
+      <div className="py-20 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect to={`/login?next=${encodeURIComponent(window.location.pathname)}`} replace />;
   }
 
   if (loadingStore || (storeId === 0 && !storeError)) {
@@ -64,11 +69,7 @@ export default function StoreAdminOrderDelivery() {
   }
 
   if (storeError || !storeData?.store || !canManage) {
-    return (
-      <div className="container max-w-md py-16 px-4">
-        <p className="text-sm text-destructive">No tienes permiso para ver este delivery.</p>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const { store } = storeData;

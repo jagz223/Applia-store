@@ -145,6 +145,8 @@ export async function getFirebaseUser(uid: string): Promise<admin.auth.UserRecor
  */
 export const FIRESTORE_COLLECTIONS = {
   USERS: "users",
+  /** Catálogo de profesiones (select del registro). */
+  PROFESSIONS: "professions",
   USER_ROLES: "user_roles",
   CATEGORIES: "categories",
   SUB_CATEGORIES: "sub_categories",

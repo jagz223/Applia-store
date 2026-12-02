@@ -145,7 +145,7 @@ function renderDriverBubblePiPContent(
   btn.setAttribute("aria-label", "Abrir panel conductor Applia");
   btn.dataset.accent = accent;
   const img = doc.createElement("img");
-  img.src = "/applia-logo-new.png";
+  img.src = "/celosias-icon-192.png";
   img.alt = "";
   img.width = DRIVER_BUBBLE_PIP_SIZE;
   img.height = DRIVER_BUBBLE_PIP_SIZE;

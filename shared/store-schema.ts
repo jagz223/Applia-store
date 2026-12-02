@@ -920,7 +920,7 @@ export const insertStoreProductSchema = z.object({
   boxSize: z.number().min(0).max(1_000_000).optional().default(0),
 });
 
-export type InsertStoreProduct = z.infer<typeof insertStoreProductSchema>;
+export type InsertStoreProduct = z.input<typeof insertStoreProductSchema>;
 
 export const updateStoreProductSchema = insertStoreProductSchema.partial();
 

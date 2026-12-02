@@ -449,7 +449,7 @@ class FirestoreStorageImpl implements IStorage {
       role,
       avatar: user.avatar,
       emailVerified: user.emailVerified === true,
-      authProviders,
+      authProviders: authProviders as AuthProviderKind[],
       firebaseUid: user.firebaseUid ?? null,
       wallet: user.wallet ?? 0,
       totalEarnings: user.totalEarnings ?? 0,

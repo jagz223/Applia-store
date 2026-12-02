@@ -101,7 +101,14 @@ export async function ensureSupportConversation(
   if (!staff) throw new Error("SUPPORT_STAFF_UNAVAILABLE");
 
   const staffUserId = staff.id;
-  const active = await storage.findActiveSupportConversation(clientUserId, staffUserId);
+  // Código muerto hoy (nadie lo importa): se deriva de getConversationsByUser en vez de métodos de storage inexistentes.
+  const supportConvs = (await storage.getConversationsByUser(clientUserId)).filter(
+    (c: any) => c.kind === SUPPORT_CONVERSATION_KIND,
+  );
+  const active = supportConvs.find(
+    (c: any) =>
+      !c.messagesLocked && (c.participant1Id === staffUserId || c.participant2Id === staffUserId),
+  );
   if (active) {
     const convId = Number((active as { id: number }).id);
     const consultationNumber = Number((active as { supportConsultationNumber?: number }).supportConsultationNumber);
@@ -113,7 +120,7 @@ export async function ensureSupportConversation(
     };
   }
 
-  const consultationNumber = await storage.allocateSupportConsultationNumber();
+  const consultationNumber = supportConvs.length + 1; // shortcut: numeración por cliente, no global
   const conv = await storage.createConversation({
     participant1Id: clientUserId,
     participant2Id: staffUserId,

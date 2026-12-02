@@ -72,7 +72,7 @@ const Toast = React.forwardRef<
     <ToastPrimitives.Root
       ref={mergeRefs(ref, localRef, (node) => patchToastPointerCapture(node))}
       className={cn(toastVariants({ variant }), className)}
-      swipeThreshold={10_000}
+      {...({ swipeThreshold: 10_000 } as object)} // shortcut: la prop existe en Radix reciente pero no en los tipos instalados
       {...props}
     />
   )

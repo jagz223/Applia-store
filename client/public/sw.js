@@ -16,7 +16,7 @@ firebase.initializeApp({
 
 firebase.messaging();
 
-const CACHE_NAME = "applia-v21";
+const CACHE_NAME = "celosias-v22";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_ASSETS = [
@@ -28,7 +28,7 @@ const PRECACHE_ASSETS = [
   "/favicon.ico",
   "/favicon.png",
   "/favicon.svg",
-  "/applia-logo-new.png",
+  "/celosias-icon-192.png",
   "/applia-mark.svg",
 ];
 
@@ -109,7 +109,7 @@ function parseFcmPushPayload(raw) {
   const msg = raw.message || raw;
   const notification = msg.notification || {};
   const data = msg.data || msg;
-  const title = notification.title || (data && data.title) || "Applia";
+  const title = notification.title || (data && data.title) || "Celosías Larenses";
   const body = notification.body || (data && data.body) || "Tienes una nueva notificación";
   const url = (data && data.url) || "/";
   const offerType = String((data && data.type) || "").toLowerCase();
@@ -146,8 +146,8 @@ function stopOfferAlarm(rideId) {
 function showRideOfferNotification(title, body, url, tag, renotify) {
   return self.registration.showNotification(title, {
     body,
-    icon: "/applia-logo-new.png",
-    badge: "/applia-logo-new.png",
+    icon: "/celosias-icon-192.png",
+    badge: "/celosias-icon-192.png",
     tag,
     renotify: !!renotify,
     data: { url },
@@ -193,8 +193,8 @@ self.addEventListener("push", (event) => {
       : self.registration
           .showNotification(title, {
             body,
-            icon: "/applia-logo-new.png",
-            badge: "/applia-logo-new.png",
+            icon: "/celosias-icon-192.png",
+            badge: "/celosias-icon-192.png",
             tag,
             renotify: true,
             data: { url },

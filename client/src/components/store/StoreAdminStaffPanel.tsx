@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { ExternalLink, Loader2, Users } from "lucide-react";
+import { ExternalLink, FileSpreadsheet, Loader2, Users } from "lucide-react";
+import { StoreAdminProfessionsCard } from "@/components/store/StoreAdminProfessionsCard";
+import { downloadStaffExcel, useProfessions } from "@/hooks/use-professions";
 import type { StoreBranch } from "@shared/store-schema";
 import type { StoreMemberRole } from "@shared/store-staff-schema";
 import { buildStoreWhatsappUrl, formatStoreWhatsappDisplay } from "@shared/store-whatsapp";
@@ -68,6 +70,24 @@ export function StoreAdminStaffPanel({
     return next;
   }, [emailFilter, phoneFilter, nameFilter, roleFilter, branchFilter]);
 
+  const { data: professionData } = useProfessions();
+  const professionEnabled = professionData?.enabled === true && canManageStaff;
+  const [exporting, setExporting] = useState(false);
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      await downloadStaffExcel(storeId, filters as Record<string, string>);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "No se pudo crear el Excel",
+        description: e instanceof Error ? e.message : "Error desconocido",
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const { data: members = [], isLoading, error } = useStoreStaffDirectory(storeId, filters);
   const updateMutation = useUpdateStoreStaffMember(storeId);
 
@@ -105,11 +125,20 @@ export function StoreAdminStaffPanel({
   }
 
   return (
+    <div className="space-y-6">
     <Card className={storeAdminSectionCardClass}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-display">
-          <Users className="h-5 w-5" />
-          Usuarios
+        <CardTitle className="flex items-center justify-between gap-2 font-display">
+          <span className="flex items-center gap-2">
+            <Users className="h-5 w-5" />
+            Usuarios
+          </span>
+          {professionEnabled ? (
+            <Button type="button" size="sm" variant="outline" disabled={exporting} onClick={() => void exportExcel()}>
+              {exporting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-1 h-4 w-4" />}
+              Crear Excel
+            </Button>
+          ) : null}
         </CardTitle>
         <CardDescription>
           {canManageStaff
@@ -307,5 +336,7 @@ export function StoreAdminStaffPanel({
         )}
       </CardContent>
     </Card>
+    {professionEnabled ? <StoreAdminProfessionsCard /> : null}
+    </div>
   );
 }

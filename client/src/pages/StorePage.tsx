@@ -310,7 +310,7 @@ export default function StorePage() {
     return list;
   }, [showcasePromotions, searchQuery]);
 
-  if (isLoading && !data?.store) {
+  if (isLoading) {
     return (
       <div className="relative flex h-0 min-h-0 w-full flex-1 overflow-hidden bg-background">
         <div
@@ -440,6 +440,8 @@ export default function StorePage() {
             kind: "promotion",
             promotionId: selection.promotionId,
             quantity: selection.quantity,
+            removedIngredientMaterialIds: [],
+            additionalIngredientMaterialIds: [],
             name: selection.displayName,
             price: selection.unitPrice ?? 0,
           },

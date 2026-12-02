@@ -87,8 +87,8 @@ export async function createGoCancellationFeedback(input: {
       reasonCode: input.reasonCode,
     }) ?? input.reasonCode;
 
-  const canceller = await appliaStorage.getUserById(input.cancellerUserId);
-  const other = input.otherPartyUserId ? await appliaStorage.getUserById(input.otherPartyUserId) : null;
+  const canceller: any = await appliaStorage.getUserById(input.cancellerUserId);
+  const other: any = input.otherPartyUserId ? await appliaStorage.getUserById(input.otherPartyUserId) : null;
   const cancellerName = canceller
     ? [canceller.name, canceller.lastName].filter(Boolean).join(" ").trim() || canceller.name
     : "Usuario";

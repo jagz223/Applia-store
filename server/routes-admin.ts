@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { authenticateJWT } from "./routes-auth";
+import { registerProfessionRoutes } from "./professions";
 import { requireAdminStaff, requireFullAdmin, requireStaffFromDb } from "./middleware-roles";
 import { adminUserRegistrationService, userService } from "./services";
 import { appliaStorage } from "./storage-applia";
@@ -465,6 +466,7 @@ export function registerAdminRoutes(app: Express): void {
   });
 
   app.use("/api/admin/users", authenticateJWT, requireStaffFromDb, adminUsersRouter);
+  registerProfessionRoutes(app);
 
   /**
    * VERIFICACIÓN DE ASOCIADOS

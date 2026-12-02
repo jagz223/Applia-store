@@ -170,7 +170,7 @@ class NotificationService {
     const webNotif: admin.messaging.WebpushNotification = {
       title: payload.title,
       body: payload.body,
-      icon: "/applia-logo-new.png",
+      icon: "/celosias-icon-192.png",
       ...(urgent
         ? ({
             requireInteraction: true,
