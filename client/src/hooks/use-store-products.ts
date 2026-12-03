@@ -136,6 +136,17 @@ export type StoreProductsPageFilters = {
   hasImage?: boolean | null;
 };
 
+export async function fetchStoreProduct(storeId: number, productId: number) {
+  const res = await fetch(`/api/stores/${storeId}/products/${productId}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err as { message?: string }).message ?? "No se pudo cargar el producto");
+  }
+  return ((await res.json()) as { product: StoreProductSummary }).product;
+}
+
 export function useStoreProductsPage(
   storeId: number,
   page: number,

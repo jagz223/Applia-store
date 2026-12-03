@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Package } from "lucide-react";
+import { Package, Pencil } from "lucide-react";
 import type { StoreShowcaseProduct } from "@/hooks/use-store-showcase";
 import { STORE_SHOWCASE_PAGE_SIZE } from "@/hooks/use-store-showcase";
 import {
@@ -9,6 +9,7 @@ import {
 import { StoreProductDualImage } from "@/components/store/StoreProductDualImage";
 import { StoreAdminListPagination } from "@/components/store/StoreAdminListPagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 function showcaseGridClass(largeCards: boolean, centered: boolean) {
@@ -83,6 +84,7 @@ function ShowcaseProductCard({
   product,
   onAddToCart,
   onSelect,
+  onEdit,
   addBusyKey,
   selected,
   imageLoading = "lazy",
@@ -90,6 +92,7 @@ function ShowcaseProductCard({
   product: StoreShowcaseProduct;
   onAddToCart?: () => void;
   onSelect?: () => void;
+  onEdit?: () => void;
   addBusyKey?: string | null;
   selected?: boolean;
   imageLoading?: "lazy" | "eager";
@@ -176,6 +179,26 @@ function ShowcaseProductCard({
             />
           </div>
         ) : null}
+        {onEdit ? (
+          <div className="mt-auto flex justify-end pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 rounded-full"
+              aria-label={`Editar ${product.name}`}
+              title="Editar producto"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+              // La carta también escucha Enter/Espacio; que no seleccione el producto.
+              onKeyDown={(e) => e.stopPropagation()}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+        ) : null}
       </div>
     </article>
   );
@@ -192,6 +215,7 @@ type StoreShowcaseProductGridProps = {
   largeCards?: boolean;
   onAddProductToCart?: (productId: number) => void;
   onSelectProduct?: (product: StoreShowcaseProduct) => void;
+  onEditProduct?: (productId: number) => void;
   selectedProductId?: number | null;
   addToCartBusyKey?: string | null;
   page?: number;
@@ -210,6 +234,7 @@ export function StoreShowcaseProductGrid({
   largeCards = false,
   onAddProductToCart,
   onSelectProduct,
+  onEditProduct,
   selectedProductId,
   addToCartBusyKey,
   page: pageProp,
@@ -285,6 +310,7 @@ export function StoreShowcaseProductGrid({
               selected={selectedProductId === product.id}
               imageLoading={index < 4 ? "eager" : "lazy"}
               onSelect={onSelectProduct ? () => onSelectProduct(product) : undefined}
+              onEdit={onEditProduct ? () => onEditProduct(product.id) : undefined}
               onAddToCart={
                 onAddProductToCart && !onSelectProduct
                   ? () => onAddProductToCart(product.id)

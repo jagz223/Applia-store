@@ -19,6 +19,8 @@ import {
   StoreShowcaseProductGrid,
   StoreShowcaseProductGridSkeleton,
 } from "@/components/store/StoreShowcaseProductGrid";
+import { StoreProductFormDialog } from "@/components/store/StoreProductFormDialog";
+import { fetchStoreProduct, type StoreProductSummary } from "@/hooks/use-store-products";
 import { StoreShowcasePromotionGrid } from "@/components/store/StoreShowcasePromotionGrid";
 import { StoreCartPanel, storeCartPanelWidthClass } from "@/components/store/StoreCartPanel";
 import {
@@ -150,6 +152,8 @@ export default function StorePage() {
     () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
   );
   const appliedCategoryQueryRef = useRef<string>("");
+  const [editProduct, setEditProduct] = useState<StoreProductSummary | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const { data, isLoading, error } = useStoreBySlug(slug, Boolean(slug));
   const storeId = data?.store?.id ?? 0;
@@ -379,6 +383,19 @@ export default function StorePage() {
     setMobilePanelOpen(true);
   }
 
+  async function handleEditProduct(productId: number) {
+    try {
+      setEditProduct(await fetchStoreProduct(storeId, productId));
+      setEditOpen(true);
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: "No se pudo abrir el editor",
+        description: e instanceof Error ? e.message : "Error desconocido",
+      });
+    }
+  }
+
   async function handleConfirmCustomize(selection: ProductCustomizeSelection) {
     if (!cartActionsEnabled || !storeId) return;
     try {
@@ -598,6 +615,7 @@ export default function StorePage() {
               error={showcaseError as Error | null}
               selectedProductId={selectedProductId}
               onSelectProduct={showCustomerCart ? handleSelectProduct : undefined}
+              onEditProduct={isAdmin ? handleEditProduct : undefined}
               addToCartBusyKey={addToCartBusyKey}
               page={productPage}
               totalPages={productTotalPages}
@@ -648,6 +666,20 @@ export default function StorePage() {
           </p>
         ) : null}
       </div>
+
+      {isAdmin ? (
+        <StoreProductFormDialog
+          storeId={store.id}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          product={editProduct}
+          acceptedPaymentIds={
+            store.currencyAcceptedPaymentIds?.length ? store.currencyAcceptedPaymentIds : undefined
+          }
+          currencyExtras={store.currencyExtras}
+          visualCurrencyId={store.currencyVisualId || undefined}
+        />
+      ) : null}
 
       {showCustomerCart ? (
         <StoreShowcasePopupsModal open={popupsOpen} onOpenChange={setPopupsOpen} popups={popups} />
