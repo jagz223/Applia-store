@@ -1,5 +1,5 @@
 import type { StoreOrder, StoreOrderLineItem } from "@shared/store-order-schema";
-import { normalizeStoreProductStockFields } from "@shared/store-schema";
+import { normalizeStoreProductStockFields, productHasEffectiveBoxSize } from "@shared/store-schema";
 import { appliaStorage } from "./storage-applia";
 
 export type StoreOrderStockImpactLine = { productId: number; quantity: number };
@@ -27,21 +27,42 @@ export async function buildStoreOrderStockImpact(
     ? await appliaStorage.listStorePromotions(storeId)
     : [];
 
+  // En productos por caja la cantidad son metros (en la línea y en la promoción) y el stock está en cajas.
+  const productIds = new Set<number>();
   for (const line of items) {
-    const lineQty = Math.max(0, Math.trunc(Number(line.quantity) || 0));
-    if (lineQty <= 0) continue;
+    if (line.kind === "product" && line.productId) productIds.add(line.productId);
+    if (line.kind === "promotion") {
+      for (const item of promotions.find((p) => p.id === line.promotionId)?.items ?? []) {
+        productIds.add(item.productId);
+      }
+    }
+  }
+  const boxSizeById = new Map<number, number>();
+  if (productIds.size > 0) {
+    for (const p of await appliaStorage.getStoreProductsByIds(storeId, [...productIds])) {
+      if (productHasEffectiveBoxSize(p)) boxSizeById.set(p.id, Number(p.boxSize));
+    }
+  }
+  const addStock = (productId: number, quantity: number) => {
+    const boxSize = boxSizeById.get(productId);
+    add(productId, boxSize ? Math.ceil(quantity / boxSize - 1e-9) : quantity);
+  };
 
+  for (const line of items) {
     if (line.kind === "product") {
-      if (line.productId) add(line.productId, lineQty);
+      if (line.productId) addStock(line.productId, Number(line.quantity) || 0);
       continue;
     }
+
+    const lineQty = Math.max(0, Math.trunc(Number(line.quantity) || 0));
+    if (lineQty <= 0) continue;
 
     if (line.kind === "promotion" && line.promotionId) {
       const promo = promotions.find((p) => p.id === line.promotionId);
       if (!promo) continue;
       for (const item of promo.items ?? []) {
         if (item.status === "inactive") continue;
-        add(item.productId, item.quantity * lineQty);
+        addStock(item.productId, item.quantity * lineQty);
       }
     }
   }

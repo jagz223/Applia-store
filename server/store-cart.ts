@@ -168,6 +168,33 @@ export function snapCartItemsToBoxSize(
   });
 }
 
+/**
+ * Cantidades de los productos de una promoción: por caja → metros múltiplo del tamaño de caja
+ * (una promoción con Phoenix de 2.3 m lleva 2.3, no 1); sin caja → unidades enteras.
+ */
+export async function snapPromotionItemsToBoxSize<T extends { productId: number; quantity: number }>(
+  storeId: number,
+  items: T[],
+): Promise<T[]> {
+  if (items.length === 0) return items;
+  const products = await appliaStorage.getStoreProductsByIds(
+    storeId,
+    items.map((i) => i.productId),
+  );
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return items.map((item) => {
+    const product = byId.get(item.productId);
+    if (!product) return item;
+    const quantity = Math.min(
+      9999,
+      productHasEffectiveBoxSize(product)
+        ? snapQuantityToBoxMeters(item.quantity, product.boxSize)
+        : Math.ceil(item.quantity - 1e-9),
+    );
+    return quantity === item.quantity ? item : { ...item, quantity };
+  });
+}
+
 export function storeStockShortageMessage(shortage: { name: string; available: number }): string {
   if (shortage.available === 1) return `Solo queda 1 disponible de «${shortage.name}».`;
   return shortage.available > 0

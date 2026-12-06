@@ -87,6 +87,8 @@ export function useStoreProducts(storeId: number, enabled = true) {
 export type StoreProductPickerOption = {
   id: number;
   name: string;
+  /** Metros por caja; null si el producto no se vende por caja. */
+  boxSize?: number | null;
 };
 
 export function useStoreProductPickerSearch(

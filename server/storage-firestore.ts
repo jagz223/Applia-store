@@ -6296,7 +6296,7 @@ class FirestoreStorageImpl implements IStorage {
         if (!Number.isFinite(quantity) || quantity <= 0) return null;
         return {
           productId,
-          quantity: Math.floor(quantity),
+          quantity: Math.round(quantity * 1000) / 1000,
           status: r.status === "inactive" ? "inactive" : "active",
         } satisfies StorePromotionLineItem;
       })

@@ -2,10 +2,13 @@ import { z } from "zod";
 
 export const storePromotionItemSchema = z.object({
   productId: z.number().int().positive(),
-  quantity: z.number().int().min(1, "Mínimo 1 unidad").max(9999),
+  /** Unidades; en productos por caja son metros (múltiplo del tamaño de caja, p. ej. 2.3). */
+  quantity: z.number().positive("La cantidad debe ser mayor que 0").max(9999),
 });
 
 export type StorePromotionItem = z.infer<typeof storePromotionItemSchema>;
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export function normalizeStorePromotionItems(
   items: readonly StorePromotionItem[],
@@ -13,10 +16,10 @@ export function normalizeStorePromotionItems(
   const merged = new Map<number, number>();
   for (const item of items) {
     const productId = Number(item.productId);
-    const quantity = Math.trunc(Number(item.quantity));
+    const quantity = round3(Number(item.quantity));
     if (!Number.isFinite(productId) || productId <= 0) continue;
-    if (!Number.isFinite(quantity) || quantity < 1) continue;
-    merged.set(productId, (merged.get(productId) ?? 0) + quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0) continue;
+    merged.set(productId, round3((merged.get(productId) ?? 0) + quantity));
   }
   return Array.from(merged.entries()).map(([productId, quantity]) => ({
     productId,
@@ -38,7 +41,7 @@ export function storePromotionItemsFromLegacy(
       if (!Number.isFinite(productId) || productId <= 0) continue;
       parsed.push({
         productId,
-        quantity: Number.isFinite(quantity) && quantity >= 1 ? Math.trunc(quantity) : 1,
+        quantity: Number.isFinite(quantity) && quantity > 0 ? round3(quantity) : 1,
       });
     }
     return normalizeStorePromotionItems(parsed);

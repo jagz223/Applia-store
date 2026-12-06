@@ -18,6 +18,8 @@ export type SelectedPromotionProduct = {
   id: number;
   name: string;
   quantity: number;
+  /** Metros por caja; si existe, la cantidad son metros y avanza de caja en caja. */
+  boxSize?: number | null;
   status: "active" | "inactive";
 };
 
@@ -51,9 +53,13 @@ export function StorePromotionProductPicker({
     [options, selectedIds],
   );
 
-  function add(item: { id: number; name: string }) {
+  function add(item: { id: number; name: string; boxSize?: number | null }) {
     if (selectedIds.has(item.id)) return;
-    onChange([...selected, { id: item.id, name: item.name, quantity: 1, status: "active" }]);
+    const boxSize = item.boxSize && item.boxSize > 0 ? item.boxSize : null;
+    onChange([
+      ...selected,
+      { id: item.id, name: item.name, quantity: boxSize ?? 1, boxSize, status: "active" },
+    ]);
     setSearch("");
   }
 
@@ -62,8 +68,10 @@ export function StorePromotionProductPicker({
   }
 
   function setQuantity(id: number, raw: string) {
-    const parsed = Number.parseInt(raw, 10);
-    const quantity = Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 9999) : 1;
+    const boxSize = selected.find((s) => s.id === id)?.boxSize;
+    // Por caja se admiten decimales (metros); el servidor los ajusta a múltiplos de caja al guardar.
+    const parsed = boxSize ? Number.parseFloat(raw) : Number.parseInt(raw, 10);
+    const quantity = Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 9999) : boxSize || 1;
     onChange(selected.map((s) => (s.id === id ? { ...s, quantity } : s)));
   }
 
@@ -124,9 +132,9 @@ export function StorePromotionProductPicker({
                 </Label>
                 <NumberField
                   id={`promo-qty-${item.id}`}
-                  min={1}
+                  min={item.boxSize || 1}
                   max={9999}
-                  step="1"
+                  step={String(item.boxSize || 1)}
                   className="h-8 w-[5.5rem]"
                   value={item.quantity}
                   disabled={disabled}

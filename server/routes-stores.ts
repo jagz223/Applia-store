@@ -220,6 +220,7 @@ import {
   removeCartItem,
   setCartItemQuantity,
   snapCartItemsToBoxSize,
+  snapPromotionItemsToBoxSize,
   storeStockShortageMessage,
   validateCartFulfillmentForStore,
   validateCartItemForStore,
@@ -550,7 +551,22 @@ async function productNameByIdForIds(storeId: number, ids: number[]): Promise<Ma
   return map;
 }
 
-function serializeStorePromotion(promotion: StorePromotion, nameById: Map<number, string>) {
+/** Tamaño de caja (m) de los productos por caja; los demás no aparecen en el mapa. */
+async function boxSizeByIdForIds(storeId: number, ids: number[]): Promise<Map<number, number>> {
+  const need = new Set(ids);
+  const map = new Map<number, number>();
+  if (need.size === 0) return map;
+  for (const p of await listStoreProductsCached(storeId)) {
+    if (need.has(p.id) && productHasEffectiveBoxSize(p)) map.set(p.id, Number(p.boxSize));
+  }
+  return map;
+}
+
+function serializeStorePromotion(
+  promotion: StorePromotion,
+  nameById: Map<number, string>,
+  boxSizeById: Map<number, number> = new Map(),
+) {
   return {
     id: promotion.id,
     storeId: promotion.storeId,
@@ -565,6 +581,7 @@ function serializeStorePromotion(promotion: StorePromotion, nameById: Map<number
       productId: item.productId,
       productName: nameById.get(item.productId) ?? `Producto #${item.productId}`,
       quantity: item.quantity,
+      boxSize: boxSizeById.get(item.productId) ?? null,
       status: item.status,
     })),
     createdAt: serializeDate(promotion.createdAt),
@@ -573,11 +590,9 @@ function serializeStorePromotion(promotion: StorePromotion, nameById: Map<number
 }
 
 async function serializeStorePromotionResolved(storeId: number, promotion: StorePromotion) {
-  const nameById = await productNameByIdForIds(
-    storeId,
-    promotion.items.map((item) => item.productId),
-  );
-  return serializeStorePromotion(promotion, nameById);
+  const ids = promotion.items.map((item) => item.productId);
+  const nameById = await productNameByIdForIds(storeId, ids);
+  return serializeStorePromotion(promotion, nameById, await boxSizeByIdForIds(storeId, ids));
 }
 
 async function assertStorePromotionItems(
@@ -1990,11 +2005,10 @@ export function registerStoreRoutes(app: Express): void {
             limit: filtered.length,
             totalPages: 1,
           };
-      const nameById = await productNameByIdForIds(
-        storeId,
-        pageItems.items.flatMap((p) => p.items.map((item) => item.productId)),
-      );
-      const serialized = pageItems.items.map((p) => serializeStorePromotion(p, nameById));
+      const pageProductIds = pageItems.items.flatMap((p) => p.items.map((item) => item.productId));
+      const nameById = await productNameByIdForIds(storeId, pageProductIds);
+      const boxSizeById = await boxSizeByIdForIds(storeId, pageProductIds);
+      const serialized = pageItems.items.map((p) => serializeStorePromotion(p, nameById, boxSizeById));
       if (!paginationResult.pagination) {
         return res.json({ promotions: serialized });
       }
@@ -2029,6 +2043,9 @@ export function registerStoreRoutes(app: Express): void {
         });
       }
       await assertStorePromotionItems(storeId, parsed.data.items);
+      if (parsed.data.items?.length) {
+        parsed.data.items = await snapPromotionItemsToBoxSize(storeId, parsed.data.items);
+      }
       const promotion = await appliaStorage.createStorePromotion(storeId, parsed.data);
       return res.status(201).json({
         promotion: await serializeStorePromotionResolved(storeId, promotion),
@@ -2084,6 +2101,7 @@ export function registerStoreRoutes(app: Express): void {
       }
       if (parsed.data.items != null) {
         await assertStorePromotionItems(storeId, parsed.data.items);
+        parsed.data.items = await snapPromotionItemsToBoxSize(storeId, parsed.data.items);
       }
       const promotion = await appliaStorage.updateStorePromotion(storeId, promotionId, parsed.data);
       return res.json({
@@ -4214,7 +4232,11 @@ export function registerStoreRoutes(app: Express): void {
         const filtered = products.filter((p) => nameMatchesApproximateQuery(p.name, filters.q));
         const pagination = paginationResult.pagination ?? { page: 1, limit: 30 };
         const pageResult = paginateSerializedList(
-          filtered.map((p) => ({ id: p.id, name: p.name })),
+          filtered.map((p) => ({
+            id: p.id,
+            name: p.name,
+            boxSize: productHasEffectiveBoxSize(p) ? Number(p.boxSize) : null,
+          })),
           pagination,
         );
         return res.json({

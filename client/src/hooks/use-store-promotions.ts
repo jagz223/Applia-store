@@ -6,6 +6,8 @@ export type StorePromotionItemSummary = {
   productId: number;
   productName: string;
   quantity: number;
+  /** Metros por caja; null si el producto no se vende por caja. */
+  boxSize?: number | null;
   status: "active" | "inactive";
 };
 
@@ -160,12 +162,13 @@ export function useDeleteStorePromotion(storeId: number) {
 export function promotionProductsFromItems(
   products: { id: number; name: string }[],
   items: StorePromotionItemSummary[],
-): { id: number; name: string; quantity: number; status: "active" | "inactive" }[] {
+): { id: number; name: string; quantity: number; boxSize: number | null; status: "active" | "inactive" }[] {
   const nameById = new Map(products.map((p) => [p.id, p.name]));
   return items.map((item) => ({
     id: item.productId,
     name: item.productName || nameById.get(item.productId) || `Producto #${item.productId}`,
     quantity: item.quantity,
+    boxSize: item.boxSize ?? null,
     status: item.status,
   }));
 }

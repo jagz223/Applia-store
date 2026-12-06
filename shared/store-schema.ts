@@ -1216,7 +1216,8 @@ export type StorePromotionStatus = z.infer<typeof storePromotionStatusSchema>;
 
 export const storePromotionLineItemSchema = z.object({
   productId: z.number().int().positive(),
-  quantity: z.number().int().positive().max(9999),
+  /** Unidades; en productos por caja son metros (múltiplo del tamaño de caja). */
+  quantity: z.number().positive().max(9999),
   status: storePromotionStatusSchema.default("active"),
 });
 
