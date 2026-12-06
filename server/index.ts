@@ -41,6 +41,8 @@ app.use(
   helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    // Con "same-origin" (default) el popup de Google/Facebook no puede responderle a la página.
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   }),
 );
 app.use("/api", createApiRateLimiter());

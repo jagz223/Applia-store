@@ -154,7 +154,12 @@ export function snapCartItemsToBoxSize(
   return items.map((item) => {
     if (item.kind !== "product") return item;
     const product = byId.get(item.productId);
-    if (!product || !productHasEffectiveBoxSize(product)) return item;
+    if (!product) return item;
+    // Sin caja la cantidad son unidades: un decimal se sube al entero siguiente.
+    if (!productHasEffectiveBoxSize(product)) {
+      const units = Math.ceil(item.quantity - 1e-9);
+      return units === item.quantity ? item : { ...item, quantity: Math.min(9999, units) };
+    }
     const quantity = Math.min(
       9999,
       snapQuantityToBoxMeters(item.quantity, product.boxSize),

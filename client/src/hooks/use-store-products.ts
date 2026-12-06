@@ -134,6 +134,8 @@ export type StoreProductsPageFilters = {
   isToImport?: boolean | null;
   /** true = con imagen; false = sin imagen; undefined/null = todos */
   hasImage?: boolean | null;
+  /** true = en vitrina; false = oculto; undefined/null = todos */
+  showOnShowcase?: boolean | null;
 };
 
 export async function fetchStoreProduct(storeId: number, productId: number) {
@@ -185,6 +187,8 @@ export function useStoreProductsPage(
   const isToImport =
     normalized.isToImport === true ? true : normalized.isToImport === false ? false : null;
   const hasImage = typeof normalized.hasImage === "boolean" ? normalized.hasImage : null;
+  const showOnShowcase =
+    typeof normalized.showOnShowcase === "boolean" ? normalized.showOnShowcase : null;
 
   return useQuery({
     queryKey: [
@@ -202,6 +206,7 @@ export function useStoreProductsPage(
       priceIvaMax,
       isToImport,
       hasImage,
+      showOnShowcase,
     ],
     queryFn: async (): Promise<StoreAdminListPage<StoreProductSummary>> => {
       const params = new URLSearchParams({
@@ -218,6 +223,7 @@ export function useStoreProductsPage(
       if (priceIvaMax != null) params.set("priceIvaMax", String(priceIvaMax));
       if (isToImport != null) params.set("isToImport", String(isToImport));
       if (hasImage != null) params.set("hasImage", String(hasImage));
+      if (showOnShowcase != null) params.set("showOnShowcase", String(showOnShowcase));
       const res = await fetch(`/api/stores/${storeId}/products?${params}`, {
         headers: authHeaders(),
       });

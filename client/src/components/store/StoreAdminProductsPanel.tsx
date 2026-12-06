@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { isStoreImportCatalogEnabled } from "@/lib/store-runtime-flags";
 import { Link } from "wouter";
 import { Check, ChevronDown, Eye, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -350,6 +351,8 @@ function ProductRowActions({
   );
 }
 
+const showImportCatalog = isStoreImportCatalogEnabled();
+
 export function StoreAdminProductsPanel({
   storeId,
   slug,
@@ -376,6 +379,7 @@ export function StoreAdminProductsPanel({
   const [subcategoryId, setSubcategoryId] = useState<string>("all");
   const [importFilter, setImportFilter] = useState<"all" | "import" | "retail">("all");
   const [imageFilter, setImageFilter] = useState<"all" | "with" | "without">("all");
+  const [showcaseFilter, setShowcaseFilter] = useState<"all" | "shown" | "hidden">("all");
   const [priceMinInput, setPriceMinInput] = useState("");
   const [priceMaxInput, setPriceMaxInput] = useState("");
   const [priceIvaMinInput, setPriceIvaMinInput] = useState("");
@@ -441,6 +445,8 @@ export function StoreAdminProductsPanel({
     importFilter === "import" ? true : importFilter === "retail" ? false : null;
   const imageFilterValue =
     imageFilter === "with" ? true : imageFilter === "without" ? false : null;
+  const showcaseFilterValue =
+    showcaseFilter === "shown" ? true : showcaseFilter === "hidden" ? false : null;
 
   const hasActiveFilters = Boolean(
     debouncedSearch ||
@@ -449,6 +455,7 @@ export function StoreAdminProductsPanel({
       selectedSubcategoryId ||
       importFilterValue != null ||
       imageFilterValue != null ||
+      showcaseFilterValue != null ||
       debouncedPriceMin != null ||
       debouncedPriceMax != null ||
       debouncedPriceIvaMin != null ||
@@ -471,6 +478,7 @@ export function StoreAdminProductsPanel({
       priceIvaMax: debouncedPriceIvaMax,
       isToImport: importFilterValue,
       hasImage: imageFilterValue,
+      showOnShowcase: showcaseFilterValue,
     },
   );
   const products = data?.items ?? [];
@@ -687,32 +695,61 @@ export function StoreAdminProductsPanel({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
+              {showImportCatalog ? (
+                <div className="min-w-0 space-y-1.5">
+                  <Label
+                    className="text-xs text-muted-foreground"
+                    title="Productos que la tienda trae de otro país o tienda bajo pedido"
+                  >
+                    Es para importar
+                  </Label>
+                  <RadioGroup
+                    value={importFilter}
+                    onValueChange={(v) => {
+                      setImportFilter(v as "all" | "import" | "retail");
+                      setPage(1);
+                    }}
+                    className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2"
+                    aria-label="Filtrar por es para importar"
+                  >
+                    {(
+                      [
+                        ["all", "Todos"],
+                        ["import", "Solo para importar"],
+                        ["retail", "Solo tienda normal"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <div key={value} className="flex items-center gap-2">
+                        <RadioGroupItem value={value} id={`product-import-filter-${value}`} />
+                        <Label htmlFor={`product-import-filter-${value}`} className="text-sm font-normal">
+                          {label}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+              ) : null}
               <div className="min-w-0 space-y-1.5">
-                <Label
-                  className="text-xs text-muted-foreground"
-                  title="Productos que la tienda trae de otro país o tienda bajo pedido"
-                >
-                  Es para importar
-                </Label>
+                <Label className="text-xs text-muted-foreground">En vitrina</Label>
                 <RadioGroup
-                  value={importFilter}
+                  value={showcaseFilter}
                   onValueChange={(v) => {
-                    setImportFilter(v as "all" | "import" | "retail");
+                    setShowcaseFilter(v as "all" | "shown" | "hidden");
                     setPage(1);
                   }}
                   className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2"
-                  aria-label="Filtrar por es para importar"
+                  aria-label="Filtrar por en vitrina"
                 >
                   {(
                     [
                       ["all", "Todos"],
-                      ["import", "Solo para importar"],
-                      ["retail", "Solo tienda normal"],
+                      ["shown", "En muestra"],
+                      ["hidden", "Oculto"],
                     ] as const
                   ).map(([value, label]) => (
                     <div key={value} className="flex items-center gap-2">
-                      <RadioGroupItem value={value} id={`product-import-filter-${value}`} />
-                      <Label htmlFor={`product-import-filter-${value}`} className="text-sm font-normal">
+                      <RadioGroupItem value={value} id={`product-showcase-filter-${value}`} />
+                      <Label htmlFor={`product-showcase-filter-${value}`} className="text-sm font-normal">
                         {label}
                       </Label>
                     </div>
@@ -801,7 +838,7 @@ export function StoreAdminProductsPanel({
                               product={product}
                               showcaseOnlyWithImage={onlyWithImage}
                             />
-                            <ImportToggle storeId={storeId} product={product} />
+                            {showImportCatalog ? <ImportToggle storeId={storeId} product={product} /> : null}
                           </div>
                           <ProductRowActions
                             onDetail={() => setDetailProduct(product)}
@@ -826,7 +863,7 @@ export function StoreAdminProductsPanel({
                       <TableHead className="w-[120px]">Precio</TableHead>
                       <TableHead className="w-[130px]">Precio + IVA</TableHead>
                       <TableHead className="w-[140px]">Vitrina</TableHead>
-                      <TableHead className="w-[150px]">Importar</TableHead>
+                      {showImportCatalog ? <TableHead className="w-[150px]">Importar</TableHead> : null}
                       <TableHead className="w-[140px] text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -861,9 +898,11 @@ export function StoreAdminProductsPanel({
                             showcaseOnlyWithImage={onlyWithImage}
                           />
                         </TableCell>
-                        <TableCell>
-                          <ImportToggle storeId={storeId} product={product} />
-                        </TableCell>
+                        {showImportCatalog ? (
+                          <TableCell>
+                            <ImportToggle storeId={storeId} product={product} />
+                          </TableCell>
+                        ) : null}
                         <TableCell className="text-right">
                           <ProductRowActions
                             onDetail={() => setDetailProduct(product)}

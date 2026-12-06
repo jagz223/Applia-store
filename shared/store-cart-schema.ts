@@ -57,7 +57,8 @@ export function buildCustomizedProductDisplayName(
 export const storeCartProductItemSchema = z.object({
   kind: z.literal("product"),
   productId: z.number().int().positive(),
-  quantity: z.number().int().positive().max(9999),
+  /** Decimal permitido: en productos por caja la cantidad son metros (p. ej. 2.3). */
+  quantity: z.number().positive().max(9999),
   /** Tamaño elegido (obligatorio si el producto tiene tamaños). */
   sizeId: z.string().trim().min(1).max(64).optional().nullable(),
   /** Ingredientes/materiales que el cliente eligió quitar. */
@@ -86,7 +87,7 @@ export const addStoreCartItemSchema = z
     kind: z.enum(["product", "promotion"]),
     productId: z.number().int().positive().optional(),
     promotionId: z.number().int().positive().optional(),
-    quantity: z.number().int().positive().max(9999).optional().default(1),
+    quantity: z.number().positive().max(9999).optional().default(1),
     sizeId: z.string().trim().min(1).max(64).optional().nullable(),
     removedIngredientMaterialIds: z.array(z.number().int().positive()).optional().default([]),
     additionalIngredientMaterialIds: z.array(z.number().int().positive()).optional().default([]),
@@ -98,6 +99,9 @@ export const addStoreCartItemSchema = z
     if (data.kind === "promotion" && !data.promotionId) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "promotionId es obligatorio" });
     }
+    if (data.kind === "promotion" && !Number.isInteger(data.quantity)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La cantidad de una promoción debe ser entera" });
+    }
   });
 
 export type AddStoreCartItem = z.infer<typeof addStoreCartItemSchema>;
@@ -107,7 +111,7 @@ export const updateStoreCartItemSchema = z
     kind: z.enum(["product", "promotion"]),
     productId: z.number().int().positive().optional(),
     promotionId: z.number().int().positive().optional(),
-    quantity: z.number().int().min(0).max(9999),
+    quantity: z.number().min(0).max(9999),
     sizeId: z.string().trim().min(1).max(64).optional().nullable(),
     /** Identifica la variante de producto (misma clave que al añadir). */
     removedIngredientMaterialIds: z.array(z.number().int().positive()).optional().default([]),
@@ -121,6 +125,9 @@ export const updateStoreCartItemSchema = z
     }
     if (data.kind === "promotion" && !data.promotionId && !data.lineKey) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "promotionId es obligatorio" });
+    }
+    if (data.kind === "promotion" && !Number.isInteger(data.quantity)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La cantidad de una promoción debe ser entera" });
     }
   });
 

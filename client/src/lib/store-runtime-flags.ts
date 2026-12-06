@@ -13,6 +13,11 @@ export function isStoreBoxSizeEnabled(): boolean {
   return String(import.meta.env.VITE_STORE_BOX_SIZE_ENABLED ?? "").trim().toLowerCase() === "true";
 }
 
+/** Catálogo para importar: menú, ruta pública y columna/filtro «Importar» del panel. */
+export function isStoreImportCatalogEnabled(): boolean {
+  return String(import.meta.env.VITE_STORE_IMPORT_CATALOG_ENABLED ?? "").trim().toLowerCase() === "true";
+}
+
 export function getStoreCatalogItemLabelMode(): StoreCatalogItemLabelMode {
   const raw = String(import.meta.env.VITE_STORE_CATALOG_ITEM_LABEL ?? "materials")
     .trim()

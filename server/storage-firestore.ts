@@ -6183,7 +6183,7 @@ class FirestoreStorageImpl implements IStorage {
         return {
           kind: "product" as const,
           productId: item.productId,
-          quantity: Math.max(1, Math.min(9999, Math.floor(item.quantity))),
+          quantity: Math.max(0.001, Math.min(9999, Math.round(item.quantity * 1000) / 1000)),
           sizeId,
           removedIngredientMaterialIds: Array.isArray(item.removedIngredientMaterialIds)
             ? item.removedIngredientMaterialIds
@@ -6240,7 +6240,7 @@ class FirestoreStorageImpl implements IStorage {
           return {
             kind: "product" as const,
             productId,
-            quantity: Math.floor(quantity),
+            quantity: Math.round(quantity * 1000) / 1000,
             sizeId,
             removedIngredientMaterialIds,
             additionalIngredientMaterialIds,

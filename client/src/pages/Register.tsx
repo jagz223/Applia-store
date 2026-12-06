@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { api } from "@shared/routes";
 import { isGuest } from "@/lib/auth-utils";
 import { AlreadyAuthenticatedView } from "@/components/AlreadyAuthenticatedView";
-import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
+// import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { cn } from "@/lib/utils";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
@@ -358,6 +358,7 @@ export default function Register() {
                 .
               </p>
 
+              {/* Acceso con Google/Facebook desactivado temporalmente.
               <div className="relative py-2">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-border" />
@@ -377,6 +378,7 @@ export default function Register() {
                   }
                 }}
               />
+              */}
               <p className="pt-1 text-center text-sm text-muted-foreground">
                 ¿Ya estás registrado?{" "}
                 <Link

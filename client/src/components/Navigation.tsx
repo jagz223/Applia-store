@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { isStoreImportCatalogEnabled } from "@/lib/store-runtime-flags";
 import { useAuth } from "@/hooks/use-auth";
 import { isClientRole, hasAdminRole } from "@/lib/auth-utils";
 import { Button } from "@/components/ui/button";
@@ -106,6 +107,8 @@ function BrandLogoLink({ className, imgClassName }: { className?: string; imgCla
   );
 }
 
+const showImportCatalog = isStoreImportCatalogEnabled();
+
 type NavSection = "home" | "about" | "tienda" | "import" | "chat" | "admin";
 
 function isImportCatalogPath(path: string): boolean {
@@ -204,9 +207,11 @@ export function Navigation() {
               <NavPill href={tiendaHref} active={tiendaActive}>
                 Tienda
               </NavPill>
-              <NavPill href={importCatalogHref} active={importCatalogActive}>
-                Catálogo para importar
-              </NavPill>
+              {showImportCatalog ? (
+                <NavPill href={importCatalogHref} active={importCatalogActive}>
+                  Catálogo para importar
+                </NavPill>
+              ) : null}
               {showStoreStaffNav && storeAdminHref ? (
                 <NavPill href={storeAdminHref} active={adminActive}>
                   Panel de administración
@@ -280,20 +285,22 @@ export function Navigation() {
                         </span>
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer rounded-none px-4 py-2.5 focus:bg-muted"
-                    >
-                      <Link
-                        href={importCatalogHref}
-                        className="flex w-full items-center justify-between gap-2"
+                    {showImportCatalog ? (
+                      <DropdownMenuItem
+                        asChild
+                        className="cursor-pointer rounded-none px-4 py-2.5 focus:bg-muted"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Package className="h-4 w-4" />
-                          Catálogo para importar
-                        </span>
-                      </Link>
-                    </DropdownMenuItem>
+                        <Link
+                          href={importCatalogHref}
+                          className="flex w-full items-center justify-between gap-2"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Package className="h-4 w-4" />
+                            Catálogo para importar
+                          </span>
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : null}
                     {showStoreStaffNav && storeAdminHref ? (
                       <DropdownMenuItem
                         asChild
@@ -402,13 +409,15 @@ export function Navigation() {
                     <NavPill href={tiendaHref} active={tiendaActive} onClick={() => setMobileOpen(false)}>
                       Tienda
                     </NavPill>
-                    <NavPill
-                      href={importCatalogHref}
-                      active={importCatalogActive}
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      Catálogo para importar
-                    </NavPill>
+                    {showImportCatalog ? (
+                      <NavPill
+                        href={importCatalogHref}
+                        active={importCatalogActive}
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        Catálogo para importar
+                      </NavPill>
+                    ) : null}
                     {showStoreStaffNav && storeAdminHref ? (
                       <NavPill href={storeAdminHref} active={adminActive} onClick={() => setMobileOpen(false)}>
                         Panel de administración

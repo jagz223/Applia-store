@@ -1114,6 +1114,8 @@ type AdminProductListFilters = {
   isToImport?: boolean;
   /** true = con imagen; false = sin imagen; undefined = todos */
   hasImage?: boolean;
+  /** true = en vitrina; false = oculto; undefined = todos */
+  showOnShowcase?: boolean;
 };
 
 function parseOptionalBooleanQuery(query: unknown, key: string): boolean | undefined {
@@ -1137,6 +1139,7 @@ function parseAdminProductListFilters(query: unknown): AdminProductListFilters {
     priceIvaMax: parseOptionalNonNegativeNumberQuery(query, "priceIvaMax"),
     isToImport: parseOptionalBooleanQuery(query, "isToImport"),
     hasImage: parseOptionalBooleanQuery(query, "hasImage"),
+    showOnShowcase: parseOptionalBooleanQuery(query, "showOnShowcase"),
   };
 }
 
@@ -1150,6 +1153,7 @@ function filterSerializedStoreProducts<
     subcategoryIds?: number[];
     isToImport?: boolean;
     hasImage?: boolean;
+    showOnShowcase?: boolean;
   },
 >(items: T[], filters: AdminProductListFilters): T[] {
   return items.filter((item) => {
@@ -1173,6 +1177,12 @@ function filterSerializedStoreProducts<
       return false;
     }
     if (filters.hasImage !== undefined && (item.hasImage === true) !== filters.hasImage) {
+      return false;
+    }
+    if (
+      filters.showOnShowcase !== undefined &&
+      (item.showOnShowcase !== false) !== filters.showOnShowcase
+    ) {
       return false;
     }
     return true;
@@ -4232,6 +4242,7 @@ export function registerStoreRoutes(app: Express): void {
           subcategoryIds: p.subcategoryIds ?? [],
           isToImport: p.isToImport === true,
           hasImage: storeProductHasShowcaseImage(p),
+          showOnShowcase: p.showOnShowcase !== false,
         };
       });
       const filtered = filterSerializedStoreProducts(filterable, filters);

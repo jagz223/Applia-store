@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
+// import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { mergeGuestStoreCartToServer } from "@/lib/guest-store-cart";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -78,6 +78,7 @@ export function CheckoutAuthRequiredDialog({
               Ya tengo cuenta — iniciar sesión
             </Link>
           </Button>
+          {/* Acceso con Google/Facebook desactivado temporalmente.
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-border" />
@@ -87,6 +88,7 @@ export function CheckoutAuthRequiredDialog({
             </div>
           </div>
           <SocialAuthButtons onSuccess={() => void afterAuth()} />
+          */}
         </div>
       </DialogContent>
     </Dialog>

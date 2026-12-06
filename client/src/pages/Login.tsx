@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { getSafeNextPath } from "@/lib/auth-utils";
 import { isGuest } from "@/lib/auth-utils";
 import { AlreadyAuthenticatedView } from "@/components/AlreadyAuthenticatedView";
-import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
+// import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons";
 import { cn } from "@/lib/utils";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 
@@ -196,6 +196,7 @@ export default function Login() {
                 )}
               </Button>
 
+              {/* Acceso con Google/Facebook desactivado temporalmente.
               <div className="relative py-2">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-border" />
@@ -219,6 +220,7 @@ export default function Login() {
                   }
                 }}
               />
+              */}
               <div className="space-y-2 pt-1 text-center text-sm text-muted-foreground">
                 <p>
                   <Link

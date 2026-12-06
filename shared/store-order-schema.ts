@@ -109,7 +109,7 @@ export const storeOrderLineItemSchema = z.object({
 
   price: z.number().nonnegative(),
 
-  quantity: z.number().int().positive(),
+  quantity: z.number().positive(),
 
   lineTotal: z.number().nonnegative(),
 

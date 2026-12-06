@@ -1,4 +1,5 @@
 import { Switch, Route, useLocation } from "wouter";
+import { isStoreImportCatalogEnabled } from "@/lib/store-runtime-flags";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -55,7 +56,7 @@ function MainRouter() {
       <Route path="/tienda/:slug/admin/productos/importar" component={StoreProductImport} />
       <Route path="/tienda/:slug/admin/:section?" component={StoreAdmin} />
       <Route path="/tienda" component={StoreEntry} />
-      <Route path="/tienda/:slug/para-importar" component={StorePage} />
+      {isStoreImportCatalogEnabled() ? <Route path="/tienda/:slug/para-importar" component={StorePage} /> : null}
       <Route path="/tienda/:slug" component={StorePage} />
       <Route component={NotFound} />
     </Switch>
