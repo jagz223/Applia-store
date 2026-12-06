@@ -73,7 +73,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <ul className="mt-14 grid w-full grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-5">
+          <ul className="mt-14 grid w-full grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-7 lg:gap-x-5">
             {CELOSIAS_HOME_CATEGORIES.map((cat, i) => (
               <li key={cat.name} className={i % 2 === 1 ? "lg:mt-12" : ""}>
                 <Link

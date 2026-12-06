@@ -22,7 +22,7 @@ export const CELOSIAS_CONTACT = {
 /** Fecha de la última actualización de las páginas legales. */
 export const CELOSIAS_LEGAL_UPDATED_AT = "26 de noviembre de 2026";
 
-export const CELOSIAS_TAGLINE = "Su centro de compras de cerámicas, porcelanatos, sanitarios y perfiles";
+export const CELOSIAS_TAGLINE = "Su centro de compras de cerámicas, porcelanatos, sanitarios, perfiles y pinturas";
 
 /** Hero atmosférico de la landing (acabados / exterior). */
 export const CELOSIAS_HERO_IMAGE =
@@ -62,6 +62,12 @@ export const CELOSIAS_HOME_CATEGORIES = [
   {
     name: "Perfiles",
     image: "/brand/categories/perfiles.jpg",
+  },
+  {
+    name: "Pinturas",
+    // Latas de pintura abiertas vistas desde arriba, fondo blanco (Pexels). Respaldos: lata azul con rodillo photo-1585676737728-432f58d5fdba · pared con muestras pintadas photo-1760101187116-fa8409c3d9ac · persona pintando pared clara photo-1789841417999-67a24a247c90 · mano con muestras neutras photo-1557487307-4e83958100db · rodillo azul photo-1562259949-e8e7689d7828 · tapas de pintura pastel photo-1602740027538-35973ec88b9e · rodillo gris sobre pared blanca photo-1693985120993-e9b203ce7631
+    image:
+      "https://images.pexels.com/photos/4616238/pexels-photo-4616238.jpeg?auto=compress&cs=tinysrgb&w=900",
   },
 ] as const;
 
