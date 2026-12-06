@@ -22,7 +22,7 @@ export const CELOSIAS_CONTACT = {
 /** Fecha de la última actualización de las páginas legales. */
 export const CELOSIAS_LEGAL_UPDATED_AT = "26 de noviembre de 2026";
 
-export const CELOSIAS_TAGLINE = "Su centro de compras de cerámicas, porcelanatos y sanitarios";
+export const CELOSIAS_TAGLINE = "Su centro de compras de cerámicas, porcelanatos, sanitarios y perfiles";
 
 /** Hero atmosférico de la landing (acabados / exterior). */
 export const CELOSIAS_HERO_IMAGE =
@@ -32,21 +32,23 @@ export const CELOSIAS_HERO_IMAGE =
 export const CELOSIAS_HOME_CATEGORIES = [
   {
     name: "Porcelanatos",
-    // Baño con gran formato en muro y piso
+    // Sala con piso en porcelanato crema veteado
+    // Respaldo (baño porcelanato azul-gris): photo-1701251786408-d0320ecaad8d
     image:
-      "https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1708540084677-dc5838b37627?auto=format&fit=crop&w=800&q=80",
   },
   {
     name: "Cerámicas",
-    // Baño de lujo: muro y mesada negros con vetas doradas (toma editorial)
+    // Cerámica beige texturizada en formato cuadrado
     image:
-      "https://images.unsplash.com/photo-1683640862718-c001169c8514?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1780253460324-9d49f88c74fc?auto=format&fit=crop&w=1000&q=80",
   },
   {
     name: "Sanitarios",
-    // Suite de baño (antes lavamanos)
+    // Baño de diseño: mármol oscuro y madera, inodoro suspendido blanco centrado
+    // Respaldos: inodoro suspendido pared blanca photo-1563204719-44395a035bb6 · primer plano con tapa semiabierta photo-1589824783837-6169889fa20f · inodoro gris oscuro photo-1650142158259-b6e4e7d876d0 · baño porcelanato gris photo-1721742606475-e08a032dbaac · suite de baño photo-1631889993959-41b4e9c6e3c5 · inodoro sobre azulejo blanco photo-1569597967185-cd6120712154
     image:
-      "https://images.unsplash.com/photo-1631889993959-41b4e9c6e3c5?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1791881039783-47a4edae9085?auto=format&fit=crop&w=800&q=80",
   },
   {
     name: "Griferías",
@@ -73,18 +75,18 @@ En búsqueda de satisfacer las necesidades del sector construcción, ha incorpor
 Apoyada en políticas de calidad, la empresa se ha consolidado con más de mil clientes a nivel nacional, flotilla propia y capacidad instalada para garantizar existencia y entrega oportuna a distribuidores y clientes finales.`,
 };
 
-/** Imágenes editoriales para /acerca-de (atmósfera de obra y acabados). */
+/** Imágenes editoriales para /acerca-de (porcelanato, baños y colocación de cerámica). */
 export const CELOSIAS_ABOUT_IMAGES = {
   texture:
-    "https://images.unsplash.com/photo-1615874959474-d609969a20ed?auto=format&fit=crop&w=1000&q=80",
+    "https://images.unsplash.com/photo-1753605788101-04d1e653e74a?auto=format&fit=crop&w=1000&q=80",
   space:
-    "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
+    "https://images.unsplash.com/photo-1780253460324-9d49f88c74fc?auto=format&fit=crop&w=900&q=80",
   detail:
-    "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1631215750638-bdde5f616128?auto=format&fit=crop&w=800&q=80",
   bathroom:
-    "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1614598632980-35ee54daa5b9?auto=format&fit=crop&w=800&q=80",
   craft:
-    "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=700&q=80",
+    "https://images.unsplash.com/photo-1708540084677-dc5838b37627?auto=format&fit=crop&w=700&q=80",
 } as const;
 
 export const CELOSIAS_MISSION = {
